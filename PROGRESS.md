@@ -3,8 +3,8 @@
 What is finished and what is left. Updated at the end of every step.
 
 **Last updated:** 29 December 2026
-**Done so far:** all of Phase 1 is built
-**Next:** try Phase 1 yourself (see below), then Phase 2, voice
+**Done so far:** all of Phase 1, and Phase 2 steps 1 and 2
+**Next:** Phase 2, step 3, voice to text (Whisper)
 
 ## Coming back after a break
 
@@ -29,6 +29,7 @@ What is finished and what is left. Updated at the end of every step.
 - [x] Try a real sign up and save settings (README, "Try the screens")
 - [x] Type and save an order yourself (README, "Type an order")
 - [ ] Find, edit and delete a made-up order, and try the app on your own phone
+- [ ] Try the mic and check screens on the laptop, with both example orders (README, "Speak an order")
 - [ ] Ask someone who reads Hindi well to check the Hindi screens (`static/i18n/hi.json`)
 - [ ] Ask a real tailor to review the sizes and ranges in `app/helpers/garments.json`
 
@@ -53,14 +54,16 @@ it by name and phone, and edit it, while a second tailor sees nothing of it.
 
 ## Phase 2: voice and check screen
 
-- [ ] Recording in the page, with pause, timer and retry
-- [ ] Voice to text (Whisper), then text to order fields (Gemini)
-- [ ] Sending the recording straight to Gemini, as a second way to compare
-- [ ] Check screen: doubtful values marked, and confirmed by the tailor before saving
-- [ ] Typing still works when voice fails
-- [ ] Run the 14 text examples from the requirements and report the results
+- [x] **Step 1: recording.** Mic screen with timer, pause, time limit and retry. The recording is checked by the
+      server and answered with example words (practice mode).
+- [x] **Step 2: check screen.** The form opens already filled, still from the practice answer. Each value shows
+      the words it came from, and doubtful ones must be confirmed.
+- [ ] **Step 3: voice to text (Whisper).** Your real words appear. Typing still works if it fails.
+- [ ] **Step 4: text to order (Gemini).** Real words fill the form. Try again if it fails.
+- [ ] **Step 5: compare.** Send the recording straight to Gemini as a second way, run the 14 text examples from
+      the requirements, and report the results.
 
-Needs from the owner: a Gemini key in `.env`.
+Needs from the owner: a Gemini key in `.env`, from step 4.
 
 ## Phase 3: photos
 
@@ -111,6 +114,16 @@ The app uses these answers until the owner decides.
 - An unfinished order is kept until it is saved, the tab is closed, or the tailor logs out. After a lost login it
   is given back only to the same tailor.
 - If no answer comes while saving, the form is locked until it is sent again, so nothing is saved twice or lost.
+- A recording stays in the page's memory until it has been read. It survives other screens, but not a refresh.
+- A phone call, or anything else that cuts off the mic, ends the recording and keeps the part before it.
+- The daily limit of recordings is counted in memory, so restarting the app starts the count again.
+- The check screen is the order form, already filled. Practice mode has two example orders that take turns.
+- A garment that was heard without a number or an age group is filled in as 1 and adult.
+- Words that fit no box are shown at the top of the check screen. They do not stop the tailor from saving.
+- If the words and the number differ, the tailor must confirm. For Hindi "paune", the app also accepts the next
+  whole number in the words, because "paune solah" means 15.75.
+- Only one unfinished spoken order is kept. The app asks before a new recording replaces it.
+- "Copy sizes from last order" is not offered for a spoken order.
 - Home shows the first 12 orders to deliver, with a button for the rest.
 - A speaking language is chosen from 14 common in this region. The list is in `static/js/screens/settings.js`.
 - The app can be opened only from this computer, unless it is started with `--wifi`.

@@ -1,17 +1,20 @@
 // Keeps unfinished orders in this tab, so that a refresh or a lost login does not lose them.
 // The browser forgets them when the tab closes. Each belongs to one tailor.
 
-const PREFIX = "tt_draft:";
+const PREFIX = "tt_draft2:"; // raise the number when drafts change shape: older ones are then ignored
+const here = new Map(); // used when the browser forbids sessionStorage
 
 export function keepDraft(route, owner, draft) {
   try {
     sessionStorage.setItem(PREFIX + route, JSON.stringify({ owner, draft }));
-  } catch { /* not kept over a refresh, but the form still works */ }
+  } catch {
+    here.set(route, { owner, draft }); // not kept over a refresh, but over a look at another screen
+  }
 }
 
 export function findDraft(route, owner) {
   try {
-    const kept = JSON.parse(sessionStorage.getItem(PREFIX + route));
+    const kept = here.get(route) ?? JSON.parse(sessionStorage.getItem(PREFIX + route));
     if (kept?.owner === owner) return kept.draft;
   } catch { /* unreadable: treat it as not there */ }
   dropDraft(route);
@@ -19,15 +22,28 @@ export function findDraft(route, owner) {
 }
 
 export function dropDraft(route) {
+  here.delete(route);
   try {
     sessionStorage.removeItem(PREFIX + route);
   } catch { /* nothing was kept */ }
 }
 
 export function dropAllDrafts() {
+  dropRecording();
+  here.clear();
   try {
     for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
   } catch { /* nothing was kept */ }
+}
+
+// A recording is kept only in this page's memory. A refresh or closing the page forgets it.
+let recording = null;
+
+export const keepRecording = (one) => { recording = one; };
+export const dropRecording = () => { recording = null; };
+export function findRecording(owner) {
+  if (recording?.owner !== owner) dropRecording(); // somebody else has logged in
+  return recording;
 }
 
 /** crypto.randomUUID exists only on https and localhost, so this makes the same kind of id. */

@@ -18,8 +18,9 @@ from app.core.config import Settings, SettingsError, load_settings
 from app.database.db import SupabaseGateway
 from app.helpers.errors import AppError, add_error_handlers, error_response, server_error
 from app.helpers.garments import GarmentsError, garments
-from app.routers import auth, customers, orders, profile
+from app.routers import auth, customers, orders, profile, voice
 from app.routers import garments as garments_router
+from app.voice.limit import VoiceLimiter
 
 log = logging.getLogger("tailortalk")
 
@@ -130,6 +131,8 @@ def create_app(
     app.state.settings = settings
     app.state.gateway = SupabaseGateway(settings, transport)
     app.state.login_limiter = LoginLimiter()
+    app.state.voice = voice.make_pipeline(settings)
+    app.state.voice_limiter = VoiceLimiter()
 
     add_error_handlers(app)
     add_middleware(app)
@@ -139,6 +142,7 @@ def create_app(
     app.include_router(garments_router.router)
     app.include_router(customers.router)
     app.include_router(orders.router)
+    app.include_router(voice.router)
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

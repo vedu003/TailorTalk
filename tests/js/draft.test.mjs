@@ -74,7 +74,7 @@ test("a late answer about an older number is not shown for the new one", () => {
 
 test("confirming a copied size does not confirm a warning that came later", () => {
   const { draft, item, chest } = shirt({ chest: "102" });
-  chest.mark = { code: "copied", date: "2026-05-03" };
+  chest.marks = [{ code: "copied", date: "2026-05-03" }];
   d.confirmSize(item, chest);
   assert.equal(d.toSave(draft).items[0].measurements[0].confirmed, false);
   answer(draft, flag("out_of_range"))();
@@ -150,4 +150,66 @@ test("quantities, phones and letters", () => {
 test("ids look like real ones", () => {
   assert.match(newId(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.notEqual(newId(), newId());
+});
+
+// Spoken orders
+
+const spokenSize = (key, value, codes = [], more = {}) => ({
+  key, label: "", value, unit: "in", unit_was_spoken: false, heard: `${key} ${value}`, other_values: [],
+  flags: codes.map((code) => flag(code)), ...more,
+});
+const spoken = (sizes, changes = {}) => ({
+  status: "ok", transcript: "words", practice: false, unplaced: [], order_date: "2026-12-29",
+  customer: { name: "Ramesh", name_latin: "ramesh", phone: "" },
+  delivery_date: { value: null, heard: "", flags: [] },
+  items: [{ garment: "shirt", garment_name: "", size_group: "adult", quantity: 1, design_note: "", fabric: null, measurements: sizes }],
+  ...changes,
+});
+
+test("every doubt from a recording needs its own tap, and typing clears it", () => {
+  const codes = ["corrected", "converted_from_feet", "source_not_found", "number_mismatch"];
+  const draft = d.draftFromVoice(spoken(["chest", "length", "sleeve", "neck"].map((key, i) =>
+    spokenSize(key, "30", [codes[i]], { other_values: ["29"] }))), LISTS, "in", "id-1");
+  const [item] = draft.items;
+  assert.equal(d.problems(draft, false).length, 4);
+  assert.deepEqual(d.reasons(item, item.sizes[0]), [{ code: "corrected", others: ["29"] }]);
+  assert.deepEqual(d.missingSizes(item, LISTS), ["shoulder"]);
+  d.confirmSize(item, item.sizes[0]);
+  d.typeSize(item.sizes[1], "31");
+  assert.deepEqual(d.problems(draft, false).map((one) => one.field), ["g1-size-2", "g1-size-3"]);
+  d.confirmSize(item, item.sizes[2]);
+  d.confirmSize(item, item.sizes[3]);
+  assert.deepEqual(d.problems(draft, false), []);
+  const body = d.toSave(draft);
+  assert.equal(body.client_request_id, "id-1");
+  assert.ok(!JSON.stringify(body).includes("heard"));
+});
+
+test("a range doubt is left to the server's check, which also runs again on every change", () => {
+  const draft = d.draftFromVoice(spoken([spokenSize("chest", "102", ["unit_mismatch"])]), LISTS, "in", "id-1");
+  const [item] = draft.items;
+  assert.deepEqual(d.reasons(item, item.sizes[0]), []);
+  answer(draft, flag("unit_mismatch", { suggested_unit: "cm" }))();
+  assert.ok(d.needsTap(item, item.sizes[0]));
+});
+
+test("an unclear spoken delivery date must be chosen or left empty by the tailor", () => {
+  const unclear = { delivery_date: { value: null, heard: "after the festival", flags: [{ code: "check_date" }] } };
+  const draft = d.draftFromVoice(spoken([], unclear), LISTS, "in", "id-1");
+  assert.deepEqual(d.problems(draft, false).map((one) => one.field), ["delivery_date"]);
+  draft.delivery_date = "2027-01-01";
+  assert.deepEqual(d.problems(draft, false), []);
+  draft.delivery_date = "";
+  assert.ok(d.deliveryNeedsTap(draft));
+  draft.delivery_unclear = false;
+  assert.deepEqual(d.problems(draft, false), []);
+  assert.equal(d.toSave(draft).delivery_date.value, null);
+});
+
+test("changing the garment of a spoken order keeps the words and the doubts", () => {
+  const draft = d.draftFromVoice(spoken([spokenSize("length", "30", ["number_mismatch"])]), LISTS, "in", "id-1");
+  const [item] = draft.items;
+  d.changeGarment(item, "pant", LISTS, "in", label);
+  assert.deepEqual(d.reasons(item, item.sizes[0]).map((one) => one.code), ["number_mismatch", "moved"]);
+  assert.equal(item.sizes[0].heard, "length 30");
 });

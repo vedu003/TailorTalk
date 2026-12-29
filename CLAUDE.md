@@ -27,7 +27,7 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
 
 ## Code
 - Folders in `app/`: `core/` (settings, login), `database/` (Supabase, data shapes), `helpers/` (checks,
-  garments, names, errors), `routers/` (API). The owner chose this over the flat layout in REQUIREMENTS.md.
+  garments, names, errors), `voice/` (reading recordings), `routers/` (API). The owner chose this over the flat layout in REQUIREMENTS.md.
   Put a new file in the folder that fits, and add it to "Where each file is" in README.md.
 - Errors: raise `AppError` (`app/helpers/errors.py`). The page translates by `code`.
 - Take `CurrentTailor` (`app/core/auth.py`) in every route that needs login, and use its `tailor.db`. Never
@@ -40,6 +40,12 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
   Test every new database query there: the real data service answers in ways a fake one hides.
 - Tests use `tests/fake_supabase.py`, which stands in for Supabase over HTTP. Extend it for new calls.
 
+- Voice: every reader has the `VoicePipeline` shape in `app/voice/base.py`, and `make_pipeline` in
+  `app/routers/voice.py` picks one. An example answer must always be marked `practice`, and shown as such.
+- `app/voice/draft.py` turns what a reader heard into the form. Nothing is dropped silently: what fits no box goes
+  to `unplaced`. The page enforces doubts about the recording; the server checks only ranges and dates on save.
+- `av` opens only the two kinds in `app/voice/audio.py`. Never let it guess: some kinds can read other files.
+
 ## Screens (`static/`)
 - One page, no build step. `js/app.js` picks the screen from the address after `#`, `js/session.js` says
   which screens are allowed, and each file in `js/screens/` builds screens with `el()` from `js/dom.js`.
@@ -48,7 +54,8 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
   and inputs are at least 48 px high. Test each new screen at both sizes in `tests/browser/`.
 - The order form's rules are in `js/draft.js`, with no page or network, and tested in `tests/js/`. A tap on
   "It's correct" is stored with the exact value, unit and reason, so any later change needs a new tap.
-  Phase 2 should fill the same draft, and add its own reasons there.
+  `draftFromVoice` fills the same draft from a recording. Its doubts are the `marks` of a size.
+- When the draft's shape changes, raise the number in `PREFIX` in `js/storage.js`.
 - An order whose save got no answer (`pending`) must be sent again unchanged. Never let it be edited first.
 - `tests/db/test_order_screens.py` runs the order screens on a real database (marks `db` and `browser`).
 - Over `--wifi` the page is not on `https`, so the mic and `crypto.randomUUID` do not exist there.

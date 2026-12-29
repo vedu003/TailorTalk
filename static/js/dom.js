@@ -46,6 +46,7 @@ export function loadInto(title, load) {
     try {
       await load(content);
     } catch (error) {
+      if (!error.code) console.error(error); // a mistake in our own code, not an answer of the server
       const gone = error.code === "not_found";
       content.replaceChildren(gone ? notice(errorText(error)) : retryNotice(errorText(error), start));
     }

@@ -34,7 +34,7 @@ export function forgetSession() {
 }
 
 const PUBLIC = ["login", "signup", "forgot"];
-const PRIVATE = ["home", "settings", "new"];
+const PRIVATE = ["home", "settings", "new", "speak", "check"];
 const ABOUT_ONE = ["order", "edit", "customer"]; // these need the id of a record
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 

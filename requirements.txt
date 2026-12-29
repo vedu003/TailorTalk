@@ -8,6 +8,10 @@ supabase==2.34.3
 tzdata==2026.6
 anyascii==0.3.3
 
+# Voice: measuring recordings, and receiving them
+av==19.1.0
+python-multipart==0.0.37
+
 # Tests
 pytest==9.2.0
 httpx==0.28.1

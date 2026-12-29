@@ -256,6 +256,13 @@ class SavedOrder(BaseModel):
     id: uuid.UUID
 
 
+# Voice
+
+
+class VoiceLimits(BaseModel):
+    max_seconds: int
+
+
 # Reading orders
 
 
@@ -333,3 +340,49 @@ class Order(BaseModel):
     delivery_date: date | None
     status: Status
     items: list[Item]
+
+
+# The draft of a spoken order, for the check screen. Nothing of it is saved.
+
+
+class DraftCustomer(BaseModel):
+    name: str = ""
+    name_latin: str = ""
+    phone: str = ""
+
+
+class DraftDelivery(BaseModel):
+    value: date | None = None
+    heard: str = ""
+    flags: list[Flag] = []
+
+
+class DraftFabric(Fabric):
+    heard: str
+
+
+class DraftSize(Size):
+    unit_was_spoken: bool
+    heard: str  # the exact words this value came from
+    other_values: list[PlainDecimal]
+    flags: list[Flag]
+
+
+class DraftItem(GarmentSummary):
+    size_group: SizeGroup
+    fabric: DraftFabric | None
+    measurements: list[DraftSize]
+    missing: list[str]
+    design_note: str
+
+
+class VoiceDraft(BaseModel):
+    status: Literal["ok", "transcript_only", "no_speech"]
+    transcript: str
+    detected_language: str | None
+    practice: bool  # these are example words, not what the tailor said
+    customer: DraftCustomer = DraftCustomer()
+    order_date: date
+    delivery_date: DraftDelivery = DraftDelivery()
+    items: list[DraftItem] = []
+    unplaced: list[str] = []  # heard, but it did not fit anywhere

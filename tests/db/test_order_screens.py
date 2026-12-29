@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 from app.core.config import Settings
 from app.main import create_app
+from app.voice.base import VoiceContext
 from tests.conftest import check_layout
 from tests.test_orders import example_order, size
 
@@ -388,3 +389,47 @@ def test_editing_a_late_order_asks_nothing_new(shop):
     tap(page, "Save order")
     expect(page.get_by_text("Order saved.")).to_be_visible()
     expect(page.get_by_text("two pockets")).to_be_visible()
+
+
+def test_a_spoken_order_with_every_doubt(shop, app):
+    page = shop
+    app.state.voice.process(b"", "", VoiceContext("auto", date.today()))  # the next one is doubtful
+    page.context.grant_permissions(["microphone"])
+    page.goto("/#/speak")
+    page.reload()
+    page.get_by_role("button", name="Start", exact=True).click()
+    expect(page.locator(".time")).to_have_text("0:01")
+    page.get_by_role("button", name="Stop", exact=True).click()
+    title(page, "Check the order")
+    expect(page.get_by_text("Make the collar like last time").first).to_be_visible()
+    for doubt in ("Usually 28 to 60 in.", "You also said 29.", "You said feet.", "not the number in the words",
+                  "I am not sure you said this.", "Usually 5 to 30 in.", "The delivery date was not clear."):
+        expect(page.get_by_text(doubt)).to_be_visible()
+    expect(page.get_by_text('Heard: "sleeve 2 feet"')).to_be_visible()
+    expect(page.get_by_text("Missing: Hip")).to_be_visible()
+    check_layout(page)
+    assert orders(page) == []
+
+    tap(page, "Still to check: 7")
+    expect(page.get_by_role("button", name="Leave it empty")).to_be_focused()
+    page.get_by_label("Delivery date").fill((date.today() + timedelta(days=9)).isoformat())
+    tap(page, "Change to 102 cm")
+    page.get_by_label("Shoulder").fill("18")  # the number in the words
+    pant = card(page, "Pant")
+    pant.get_by_label("Length", exact=True).fill("40")
+    pant.get_by_label("Bottom").fill("")
+    for left in (2, 1):
+        expect(page.get_by_role("button", name=f"Still to check: {left}")).to_be_visible()
+        page.reload()  # neither doubts nor taps are lost
+        page.get_by_role("button", name="It's correct").first.click()
+    tap(page, "Save order")
+    expect(page.get_by_text("Order saved.")).to_be_visible()
+    order = page.request.get(f"/api/orders/{orders(page)[0]['id']}").json()
+    assert (order["customer"]["name"], order["customer"]["phone"]) == ("Suresh", "9800005678")
+    assert [[(m["key"], m["value"], m["unit"]) for m in item["measurements"]] for item in order["items"]] == [
+        [("chest", "102", "cm"), ("length", "30", "in"), ("sleeve", "24", "in"), ("shoulder", "18", "in"),
+         ("neck", "15.5", "in")],
+        [("waist", "34", "in"), ("length", "40", "in")],
+        [("length", "42", "in"), ("custom", "9", "in")]]
+    assert (order["items"][0]["quantity"], order["items"][0]["design_note"]) == (2, "two pockets")
+    assert page.evaluate("sessionStorage.length") == 0

@@ -7,8 +7,9 @@ import { customerScreen } from "./screens/customer.js";
 import { homeScreen } from "./screens/home.js";
 import { forgotScreen, loginScreen, resetScreen, signupScreen } from "./screens/login.js";
 import { orderScreen } from "./screens/order.js";
-import { editOrderScreen, newOrderScreen } from "./screens/order_form.js";
+import { checkScreen, editOrderScreen, newOrderScreen } from "./screens/order_form.js";
 import { settingsScreen } from "./screens/settings.js";
+import { speakScreen } from "./screens/speak.js";
 import { allowedScreen, forgetSession, go, loadSession, session } from "./session.js";
 
 const SCREENS = {
@@ -18,6 +19,8 @@ const SCREENS = {
   reset: resetScreen,
   home: homeScreen,
   settings: settingsScreen,
+  speak: speakScreen,
+  check: checkScreen,
   new: newOrderScreen,
   edit: editOrderScreen,
   order: orderScreen,

@@ -4,8 +4,9 @@ A phone-friendly web app for tailors. The tailor speaks one whole order, checks 
 saves it to the customer's record. The full plan is in [REQUIREMENTS.md](REQUIREMENTS.md).
 What is done and what is left is in [PROGRESS.md](PROGRESS.md).
 
-**Where the project is now:** Phase 1 is built. A tailor can log in, type an order, find it, edit it and
-delete it, on phones and laptops, in English and Hindi. Voice comes next, in Phase 2.
+**Where the project is now:** Phase 1 is built: a tailor can log in, type an order, find it, edit it and
+delete it, on phones and laptops, in English and Hindi. Phase 2, voice, has begun: you can record an order
+and check a filled form, but the form holds an example order, not your own words yet.
 
 ## First-time setup
 
@@ -99,7 +100,20 @@ Press `Ctrl+C` in the terminal to stop the app.
 3. Open **Settings**, change **Screen language** to हिन्दी and save. The whole app is now in Hindi.
 4. Tap **Log out**, then log in again. Your settings are still there.
 
-**Speak an order** is grey for now. It comes in Phase 2.
+### Speak an order (practice mode)
+1. On the home screen, tap **Speak an order**, then **Start**. Allow the microphone when the browser asks.
+2. Say anything, try **Pause** and **Go on**, then tap **Stop**.
+3. **Check the order** opens, already filled. **It is an example, not what you said.** Real voice reading comes
+   in a later step. Under each size you see the words it came from. Nothing is saved yet.
+4. The first recording after starting the app gives a clear order, for Ramesh. Tap **Save order** to save it.
+5. Record again. This time the order, for Suresh, is full of doubts. Two numbers are wrong on purpose: the
+   shoulder says 13, but the words say 18. The button at the bottom counts what is left to check. For each
+   yellow box, correct the number, or tap **It's correct**. Only then can you save. After that, the two
+   examples take turns.
+6. Try it without a connection: start recording, stop the app with `Ctrl+C`, then tap **Stop**. Your
+   recording is kept. Start the app again and tap **Use this recording**.
+
+Recordings are never saved. They are gone when you refresh or close the page.
 
 ### Type an order
 Use made-up customers while testing.
@@ -132,7 +146,7 @@ Open the app in Chrome, press `F12`, then `Ctrl+Shift+M`. Choose a phone at the 
 Do this only on a wifi you trust, such as at home, and only with a made-up password: this link is not
 encrypted, and others on the wifi can open the login page. If the phone cannot connect, the laptop's
 firewall may be blocking port 8001. The mic will not work this way, because phones allow it only on
-`https`. That is solved in Phase 2.
+`https`. For now, try the mic on the laptop at http://localhost:8001. A phone with `https` comes later.
 
 ## The test page
 
@@ -246,20 +260,30 @@ app/                     the server (Python)
     garments.py          reads garments.json and checks it for mistakes
     names.py             prepares names and phone numbers for saving and searching
     errors.py            the error messages that the server sends to the screens
+  voice/                 READING RECORDINGS
+    base.py              what every way of reading a recording looks like, so they can be swapped
+    fake.py              practice mode: two example orders that take turns
+    extracted.py         the shape of what the AI hears in a recording
+    draft.py             turns that into a filled form, and marks every doubt
+    audio.py             checks that a recording is real and not too long
+    limit.py             how many recordings each tailor may send in a day
   routers/               WHAT THE SCREENS CAN ASK FOR, under /api
     auth.py              sign up, log in, log out, reset password
     profile.py           the tailor's settings
     garments.py          sends the garment lists to the order form
     customers.py         search, view, edit and delete customers
     orders.py            check, save, list, view, edit and delete orders
+    voice.py             takes a recording and answers with a filled form to check
 
 static/                  the screens (what the tailor sees)
   index.html             the one page that holds every screen
   css/app.css            colours, sizes and layout
   i18n/                  all the words, one file for each language
   js/app.js              starts the page and shows the right screen
-  js/screens/            LOGIN, SETTINGS, HOME, ORDER FORM, ORDER and CUSTOMER, one file each
+  js/screens/            LOGIN, SETTINGS, HOME, SPEAK, ORDER FORM, ORDER and CUSTOMER, one file each
+                         (the check screen is the order form, already filled)
   js/draft.js            the rules of the order form
+  js/recorder.js         the microphone
   js/numbers.js          reads typed numbers such as 15 1/2
   js/dates.js            today, late, tomorrow
   js/records.js          how customers, sizes and orders are written on the screens

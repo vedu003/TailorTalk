@@ -45,7 +45,8 @@ def chrome():
     from playwright.sync_api import sync_playwright  # slow to load, and not needed elsewhere
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome")
+        browser = playwright.chromium.launch(
+            channel="chrome", args=["--use-fake-device-for-media-stream"])  # beeps, not your real mic
         yield browser
         browser.close()
 

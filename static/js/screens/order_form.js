@@ -1,9 +1,9 @@
-// The order form: a new order, or changes to a saved one. Phase 2 opens it already filled by voice.
+// The order form: a new order, changes to a saved one, or a spoken order that came filled in.
 
 import { api } from "../api.js";
 import { askFirst, el, heading, icon, loadInto, notice } from "../dom.js";
 import {
-  addItem, addSize, changeGarment, confirmSize, copySizes, CUSTOM, deliveryFlagged, deliveryNeedsTap,
+  addItem, addSize, changeGarment, confirmSize, copySizes, CUSTOM, deliveryFlagged, deliveryNeedsTap, deliveryUnclear,
   draftFromOrder, hasOtherLetters, isConfirmed, itemsLeft, knownSizes, missingSizes, needsTap, newDraft, OTHER,
   phoneIsFine, problems, readQuantity, reasons, sizeMistake, toCheck, toSave, typeSize,
 } from "../draft.js";
@@ -35,15 +35,24 @@ export const editOrderScreen = (orderId) => formScreen(`edit/${orderId}`, async 
   draft: draftFromOrder(await api("GET", `/orders/${orderId}`), lists, session.profile.default_unit, labelOf), lists,
 }));
 
+/** A spoken order. The mic screen has put it in storage. */
+export const checkScreen = () => formScreen("check", () => {
+  go("speak", { replace: true }); // nothing was spoken yet
+  return {};
+});
+
 function formScreen(route, start) {
-  const title = heading(t(route.startsWith("edit/") ? "form.edit_title" : "form.title"));
+  const title = heading(t(route === "check" ? "check.title" : route.startsWith("edit/") ? "form.edit_title" : "form.title"));
   return loadInto(title, async (content) => {
     const lists = await api("GET", "/garments");
     const kept = findDraft(route, session.profile.id);
     const { draft } = kept ? { draft: kept } : await start(lists);
+    if (!draft) return;
     orderForm({ route, draft, lists, content, restored: Boolean(kept) });
   });
 }
+
+const heardLine = (words) => el("p", { class: "heard" }, t("check.heard", { words }));
 
 function orderForm({ route, draft, lists, content, restored }) {
   const unit = session.profile.default_unit;
@@ -117,7 +126,8 @@ function orderForm({ route, draft, lists, content, restored }) {
     const mine = ++newestMatch;
     const { name, phone } = draft.person;
     const digits = toEnglishDigits(phone).replace(/\D/g, "");
-    const searches = [name.trim().length >= 2 && name.trim(), digits.length >= 6 && digits].filter(Boolean);
+    const latin = hasOtherLetters(name) && draft.person.name_latin.trim(); // finds रमेश saved as Ramesh
+    const searches = [name.trim().length >= 2 && name.trim(), latin, digits.length >= 6 && digits].filter(Boolean);
     const found = await Promise.all(searches.map((text) => api("GET", `/customers?q=${encodeURIComponent(text)}`)));
     if (mine !== newestMatch) return;
     matches = [...new Map(found.flat().map((one) => [one.id, one])).values()];
@@ -197,7 +207,7 @@ function orderForm({ route, draft, lists, content, restored }) {
 
   function copyPart() {
     const last = draft.customer.last_order_date;
-    if (editing || draft.copied || !last) return [];
+    if (editing || draft.copied || draft.voice || !last) return [];
     const problem = el("div");
     const button = el("button", { type: "button", onclick: async () => {
       button.disabled = true;
@@ -226,15 +236,24 @@ function orderForm({ route, draft, lists, content, restored }) {
       type: "date", value: draft.delivery_date, oninput: (event) => { draft.delivery_date = event.target.value; changed(); },
     });
     const doubt = el("div", { "aria-live": "polite" });
+    if (draft.delivery_heard) delivery.append(heardLine(draft.delivery_heard));
     delivery.append(doubt);
     let shown = null;
     const update = () => {
       order.querySelector(".hint").textContent = draft.order_date ? day(draft.order_date) : "";
       errorIn(order, tried && !draft.order_date ? t("invalid.empty") : "");
       delivery.querySelector(".hint").textContent = draft.delivery_date ? day(draft.delivery_date) : t("common.optional");
-      const state = !deliveryFlagged(draft) ? "" : deliveryNeedsTap(draft) ? "ask" : "ok";
+      const state = deliveryUnclear(draft) ? "unclear" : !deliveryFlagged(draft) ? "" : deliveryNeedsTap(draft) ? "ask" : "ok";
       if (state + draft.delivery_date === shown) return;
       shown = state + draft.delivery_date;
+      if (state === "unclear") {
+        doubt.replaceChildren(doubtBox([t("flag.unclear_date")], [], () => {
+          draft.delivery_unclear = false;
+          changed();
+          delivery.querySelector("input").focus();
+        }, t("check.no_date")));
+        return;
+      }
       doubt.replaceChildren(...(state === "ask" ? [doubtBox([t("flag.check_date")], [], () => {
         draft.delivery_ok = draft.delivery_date;
         changed();
@@ -247,9 +266,9 @@ function orderForm({ route, draft, lists, content, restored }) {
 
   const confirmedText = () => el("p", { class: "confirmed", tabindex: "-1" }, icon("done"), t("form.confirmed"));
 
-  const doubtBox = (texts, buttons, confirm) => el("div", { class: "ask" },
+  const doubtBox = (texts, buttons, confirm, confirmText = t("form.correct")) => el("div", { class: "ask" },
     texts.map((text) => el("p", {}, icon("alert"), el("span", {}, text))),
-    el("div", { class: "buttons" }, buttons, el("button", { type: "button", onclick: confirm }, icon("done"), t("form.correct"))));
+    el("div", { class: "buttons" }, buttons, el("button", { type: "button", onclick: confirm }, icon("done"), confirmText)));
 
   // Garments
 
@@ -367,6 +386,7 @@ function orderForm({ route, draft, lists, content, restored }) {
     // Changes only the unit, never the number.
     const unitButton = el("button", { type: "button", class: "unit", onclick: () => {
       size.unit = size.unit === "in" ? "cm" : "in";
+      size.usual_unit = false;
       changed();
     } });
     const row = el("div", { class: "with-button" });
@@ -385,7 +405,9 @@ function orderForm({ route, draft, lists, content, restored }) {
       }));
     }
     const note = el("div", { "aria-live": "polite" });
-    box.append(note);
+    const usualUnit = el("p", { class: "hint" }, t("check.usual_unit"));
+    if (size.heard) box.append(heardLine(size.heard));
+    box.append(usualUnit, note);
     const own = { hint: box.querySelector(`#hint-${item.uid}-size-${index}`), error: box.querySelector(`#error-${item.uid}-size-${index}`) };
 
     let shown = null;
@@ -393,6 +415,7 @@ function orderForm({ route, draft, lists, content, restored }) {
       unitButton.textContent = t(`unit.short_${size.unit}`);
       unitButton.setAttribute("aria-label", t("form.unit_is", { unit: t(`unit.${size.unit}`) }));
       const value = parseNumber(size.typed);
+      usualUnit.hidden = !size.usual_unit || value === null;
       const mistake = sizeMistake(size);
       const started = tried || item.sizes.some((one) => one.typed.trim());
       const absent = fixed && !size.typed.trim() && started;
@@ -412,6 +435,7 @@ function orderForm({ route, draft, lists, content, restored }) {
         why.map((one) => reasonText(one, size)),
         suggested ? [el("button", { type: "button", onclick: () => {
           size.unit = suggested;
+          size.usual_unit = false;
           changed();
           input.focus();
         } }, t("form.did_you_mean", { size: `${value} ${t(`unit.short_${suggested}`)}` }))] : [],
@@ -425,9 +449,10 @@ function orderForm({ route, draft, lists, content, restored }) {
     return box;
   }
 
-  function reasonText({ code, usual, date }, size) {
+  function reasonText({ code, usual, date, others }, size) {
     if (code === "copied") return t("flag.copied", { date: day(date) });
-    if (code === "moved") return t("flag.moved");
+    if (code === "corrected") return t("flag.corrected", { others: others.join(", ") });
+    if (!usual) return t(`flag.${code}`);
     const [low, high] = usual;
     return t("flag.out_of_range", { low, high, unit: t(`unit.short_${size.unit}`) });
   }
@@ -474,7 +499,8 @@ function orderForm({ route, draft, lists, content, restored }) {
       errorIn(price, unclear(fabric.price, parsePrice));
     });
     const filled = Object.entries(fabric).some(([key, value]) => key !== "length_unit" && value);
-    return el("details", { open: filled }, el("summary", {}, t("fabric.title")), el("div", { class: "columns" },
+    return el("details", { open: filled }, el("summary", {}, t("fabric.title")),
+      item.fabric_heard ? heardLine(item.fabric_heard) : null, el("div", { class: "columns" },
       text("type", t("fabric.type")), text("colour", t("fabric.colour")), length, price, source));
   }
 
@@ -550,8 +576,21 @@ function orderForm({ route, draft, lists, content, restored }) {
   const startAgain = el("button", { type: "button", onclick: async () => {
     if (!await askFirst(t("form.start_again_ask"), t("form.start_again"))) return;
     dropDraft(route);
-    go(route);
+    go(route); // for a spoken order, this leads back to the mic
   } }, t("form.start_again"));
+
+  /** What was heard, and what still has no place. Stays on top while the tailor checks. */
+  function voicePart() {
+    const { transcript, filled, unplaced, practice } = draft.voice;
+    return el("section", { class: "card" },
+      practice ? notice(t("check.practice")) : null,
+      el("p", {}, el("strong", {}, t(filled ? "check.explain" : "check.not_filled"))),
+      unplaced.length ? el("div", { class: "ask" },
+        el("p", {}, icon("alert"), el("strong", {}, t("check.unplaced"))),
+        el("ul", {}, unplaced.map((words) => el("li", {}, words)))) : null,
+      el("details", { open: !filled }, el("summary", {}, t("check.everything")), el("blockquote", {}, transcript)),
+      draft.pending ? null : startAgain);
+  }
 
   drawCustomer();
   drawAddGarment();
@@ -559,7 +598,7 @@ function orderForm({ route, draft, lists, content, restored }) {
   parts.disabled = Boolean(draft.pending);
   if (draft.pending) failure.append(notice(t("form.maybe_saved")));
   content.replaceChildren(
-    ...(restored && !draft.pending ? [el("div", { class: "card chosen" }, el("p", {}, t("form.restored")), startAgain)] : []),
+    ...(draft.voice ? [voicePart()] : restored && !draft.pending ? [el("div", { class: "card chosen" }, el("p", {}, t("form.restored")), startAgain)] : []),
     parts,
     el("div", { class: "save-bar" }, failure, saveNote, saveButton));
   refresh();

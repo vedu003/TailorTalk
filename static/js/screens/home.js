@@ -19,9 +19,8 @@ export function homeScreen() {
 
 function startOrder() {
   return el("div", { class: "start" },
-    el("button", { type: "button", class: "main speak", disabled: true }, // switched on in Phase 2
-      icon("mic"), el("span", {}, t("home.speak"), el("small", {}, t("home.coming_soon")))),
-    el("a", { class: "button main", href: "#/new" }, icon("type"), t("home.type")));
+    el("a", { class: "button main speak", href: "#/speak" }, icon("mic"), t("home.speak")),
+    el("a", { class: "button", href: "#/new" }, icon("type"), t("home.type")));
 }
 
 function searchCustomers() {

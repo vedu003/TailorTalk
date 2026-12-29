@@ -18,16 +18,18 @@ export function newDraft(today, requestId) {
     seen: [], // similar customers that the tailor said are other people
     order_date: today,
     delivery_date: "", delivery_ok: "", delivery_saved: "", delivery_flag: null,
+    delivery_heard: "", delivery_unclear: false, // spoken, but no clear date
     items: [],
     next: 1,
     copied: false,
+    voice: null, // for a spoken order: { transcript, filled, unplaced, practice }
     pending: null, // what was sent, until the server has answered
     unsure: false, // no answer came, so the order may already be saved
   };
 }
 
 const newSize = (key, unit, label = "") =>
-  ({ key, label, typed: "", unit, ok: "", saved: "", flag: null, mark: null });
+  ({ key, label, typed: "", unit, ok: "", saved: "", flag: null, marks: [], heard: "", usual_unit: false });
 
 /** Which size names a garment may have. A garment outside the list may use any of them. */
 export function knownSizes(garment, lists) {
@@ -91,6 +93,40 @@ export function draftFromOrder(order, lists, unit, labelOf) {
   return draft;
 }
 
+// These flags depend on the recording, so only this page can enforce them. The others are found again
+// by the server whenever a value changes.
+const FROM_RECORDING = ["converted_from_feet", "corrected", "source_not_found", "number_mismatch"];
+
+/** The server's answer to a recording. No value is changed here, and none counts as checked. */
+export function draftFromVoice(answer, lists, unit, requestId) {
+  const draft = newDraft(answer.order_date, requestId);
+  Object.assign(draft.person, answer.customer);
+  draft.delivery_date = answer.delivery_date.value ?? "";
+  draft.delivery_heard = answer.delivery_date.heard;
+  draft.delivery_unclear = !draft.delivery_date && answer.delivery_date.flags.length > 0;
+  draft.voice = {
+    transcript: answer.transcript, filled: answer.status === "ok", unplaced: answer.unplaced, practice: answer.practice,
+  };
+  for (const spoken of answer.items) {
+    const item = addItem(draft, spoken.garment, lists, unit);
+    item.garment_name = spoken.garment_name;
+    item.size_group = spoken.size_group;
+    item.quantity = String(spoken.quantity);
+    item.design_note = spoken.design_note;
+    const { heard = "", ...fabric } = spoken.fabric ?? {};
+    for (const [name, value] of Object.entries(fabric)) item.fabric[name] = value ?? "";
+    item.fabric_heard = heard;
+    item.sizes = spoken.measurements.map((size) => ({
+      ...newSize(size.key, size.unit, size.label),
+      typed: size.value, heard: size.heard, usual_unit: !size.unit_was_spoken,
+      marks: size.flags.filter(({ code }) => FROM_RECORDING.includes(code))
+        .map(({ code }) => (code === "corrected" ? { code, others: size.other_values } : { code })),
+    }));
+    addMissing(item, lists, unit);
+  }
+  return draft;
+}
+
 const touched = (item) =>
   item.id || item.garment_name || item.design_note || item.sizes.some((size) => size.typed)
   || Object.entries(item.fabric).some(([name, value]) => name !== "length_unit" && value);
@@ -100,7 +136,7 @@ export function copySizes(draft, order, lists, unit, labelOf) {
   draft.items = draft.items.filter(touched);
   for (const saved of order.items) {
     const item = addSaved(draft, saved, lists, unit, labelOf);
-    for (const size of item.sizes) if (size.typed) size.mark = { code: "copied", date: order.order_date };
+    for (const size of item.sizes) if (size.typed) size.marks = [{ code: "copied", date: order.order_date }];
   }
   draft.copied = true;
 }
@@ -115,7 +151,8 @@ export function changeGarment(item, garment, lists, unit, labelOf) {
     const keeps = size.key === CUSTOM || names.includes(size.key);
     return {
       ...newSize(keeps ? size.key : CUSTOM, size.unit, keeps ? size.label : labelOf(size.key)),
-      typed: size.typed, mark: { code: "moved" },
+      typed: size.typed, heard: size.heard, usual_unit: size.usual_unit,
+      marks: [...size.marks.filter((mark) => mark.code !== "moved"), { code: "moved" }],
     };
   });
   addMissing(item, lists, unit);
@@ -131,10 +168,10 @@ const currentFlag = (item, size) => {
   return size.flag?.for === now && size.saved !== now ? size.flag : null;
 };
 
-/** Why this size needs a tap: a flag from the server, or "copied" or "moved". */
+/** Why this size needs a tap: a flag about the value, or marks about where it came from. */
 export function reasons(item, size) {
   if (parseNumber(size.typed) === null) return [];
-  return [currentFlag(item, size), size.mark].filter(Boolean);
+  return [currentFlag(item, size), ...size.marks].filter(Boolean);
 }
 
 const stamp = (item, size) =>
@@ -146,13 +183,15 @@ export const confirmSize = (item, size) => { size.ok = stamp(item, size); };
 
 export function typeSize(size, text) {
   size.typed = text;
-  size.mark = null; // the tailor has just typed it for this garment
+  size.marks = []; // the tailor has just typed it for this garment
 }
 
 export const deliveryFlagged = (draft) =>
   Boolean(draft.delivery_date) && draft.delivery_flag?.for === draft.delivery_date
   && draft.delivery_saved !== draft.delivery_date;
-export const deliveryNeedsTap = (draft) => deliveryFlagged(draft) && draft.delivery_ok !== draft.delivery_date;
+export const deliveryUnclear = (draft) => draft.delivery_unclear && !draft.delivery_date;
+export const deliveryNeedsTap = (draft) =>
+  deliveryUnclear(draft) || (deliveryFlagged(draft) && draft.delivery_ok !== draft.delivery_date);
 
 // Mistakes that must be put right before saving
 

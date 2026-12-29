@@ -1,0 +1,59 @@
+# TailorTalk
+
+A phone-friendly web app where a tailor speaks one whole order, checks the filled form, and saves it.
+The full brief is in [REQUIREMENTS.md](REQUIREMENTS.md). Read it before changing anything.
+
+## The rule above all others
+A wrong number spoils cloth, while an empty field only needs typing. The app must never guess,
+never silently change a number, and never save anything before the tailor has checked it.
+
+## How to work
+- [PROGRESS.md](PROGRESS.md) says what is done and what is next. Read it first, and update it after
+  every step.
+- Build in small steps, inside the phases of REQUIREMENTS.md section 15. Stop after each step, run
+  the tests, and explain in plain English how to try it. The owner is new to coding.
+- Install packages only in the conda environment `tailortalkenv`, and pin them in `requirements.txt`.
+- Secret keys go only in `.env`. Never print them, commit them, or ask for them in chat.
+
+## Commands
+```
+conda activate tailortalkenv
+python -m pip install -r requirements.txt
+python -m app        # http://localhost:8001 (--wifi: also from a phone on the same wifi)
+python -m pytest          # normal tests, no internet or keys
+python -m pytest -m db    # database tests, in a throwaway Postgres (needs Docker)
+python -m pytest -m browser   # the screens in Google Chrome, at phone and laptop sizes (some need Docker)
+```
+
+## Code
+- Folders in `app/`: `core/` (settings, login), `database/` (Supabase, data shapes), `helpers/` (checks,
+  garments, names, errors), `routers/` (API). The owner chose this over the flat layout in REQUIREMENTS.md.
+  Put a new file in the folder that fits, and add it to "Where each file is" in README.md.
+- Errors: raise `AppError` (`app/helpers/errors.py`). The page translates by `code`.
+- Take `CurrentTailor` (`app/core/auth.py`) in every route that needs login, and use its `tailor.db`. Never
+  share a Supabase client between requests.
+- Never log or return names, phones, sizes, transcripts or tokens. `app/main.py` logs each request.
+- `app/helpers/checks.py` only reports. It must never change a value or unit. Use `Decimal`, never float.
+- Typed numbers are read only in `static/js/numbers.js`, tested by Node through pytest. The server
+  accepts plain decimals and refuses more than two decimal places.
+- `tests/db/test_records.py` runs the whole app on a real Postgres and PostgREST, with only login faked.
+  Test every new database query there: the real data service answers in ways a fake one hides.
+- Tests use `tests/fake_supabase.py`, which stands in for Supabase over HTTP. Extend it for new calls.
+
+## Screens (`static/`)
+- One page, no build step. `js/app.js` picks the screen from the address after `#`, `js/session.js` says
+  which screens are allowed, and each file in `js/screens/` builds screens with `el()` from `js/dom.js`.
+- Every text goes through `t("key")`, with the key in every file of `static/i18n/`. Never use `innerHTML`.
+- Must work at 360 px and on a laptop: phone styles first, wider ones at the end of `css/app.css`. Buttons
+  and inputs are at least 48 px high. Test each new screen at both sizes in `tests/browser/`.
+- The order form's rules are in `js/draft.js`, with no page or network, and tested in `tests/js/`. A tap on
+  "It's correct" is stored with the exact value, unit and reason, so any later change needs a new tap.
+  Phase 2 should fill the same draft, and add its own reasons there.
+- An order whose save got no answer (`pending`) must be sent again unchanged. Never let it be edited first.
+- `tests/db/test_order_screens.py` runs the order screens on a real database (marks `db` and `browser`).
+- Over `--wifi` the page is not on `https`, so the mic and `crypto.randomUUID` do not exist there.
+
+## Database
+- SQL files are in `supabase/migrations/`. The owner runs them by hand in Supabase's SQL editor, so
+  never edit one that may already have been run. Add a new file instead.
+- Orders are saved only through `save_order`. Its payload is described at the top of its file.

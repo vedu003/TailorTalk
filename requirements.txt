@@ -1,0 +1,19 @@
+# Exact versions, so the app behaves the same everywhere.
+# More packages are added in the step that first needs them.
+fastapi==0.169.1
+uvicorn==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+supabase==2.34.3
+tzdata==2026.6
+anyascii==0.3.3
+
+# Tests
+pytest==9.2.0
+httpx==0.28.1
+
+# Database tests (python -m pytest -m db)
+psycopg[binary]==3.3.11
+
+# Screen tests (python -m pytest -m browser). They use the Google Chrome on this computer.
+playwright==1.66.1

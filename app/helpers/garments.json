@@ -1,0 +1,27 @@
+{
+  "shirt": {
+    "required": ["chest", "length", "shoulder", "sleeve", "neck"],
+    "measurements": {
+      "chest":    {"adult": [28, 60], "child": [16, 36]},
+      "waist":    {"adult": [24, 60], "child": [16, 36]},
+      "hip":      {"adult": [28, 65], "child": [16, 38]},
+      "length":   {"adult": [22, 40], "child": [10, 30]},
+      "shoulder": {"adult": [13, 24], "child": [7, 16]},
+      "sleeve":   {"adult": [5, 30],  "child": [3, 24]},
+      "neck":     {"adult": [12, 22], "child": [8, 15]},
+      "cuff":     {"adult": [6, 14],  "child": [4, 10]}
+    }
+  },
+  "pant": {
+    "required": ["waist", "length", "hip", "bottom"],
+    "measurements": {
+      "waist":  {"adult": [24, 60], "child": [16, 34]},
+      "length": {"adult": [28, 50], "child": [10, 40]},
+      "hip":    {"adult": [28, 65], "child": [16, 38]},
+      "thigh":  {"adult": [16, 40], "child": [8, 24]},
+      "knee":   {"adult": [10, 30], "child": [6, 20]},
+      "bottom": {"adult": [5, 30],  "child": [4, 20]},
+      "inseam": {"adult": [20, 38], "child": [6, 30]}
+    }
+  }
+}

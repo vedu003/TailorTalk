@@ -1,0 +1,15 @@
+# Secret keys: never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Voice recordings used for accuracy testing
+eval/audio/
+
+# Claude Code settings for this computer only
+.claude/settings.local.json

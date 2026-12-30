@@ -1,7 +1,7 @@
 // Keeps unfinished orders in this tab, so that a refresh or a lost login does not lose them.
 // The browser forgets them when the tab closes. Each belongs to one tailor.
 
-const PREFIX = "tt_draft2:"; // raise the number when drafts change shape: older ones are then ignored
+const PREFIX = "tt_draft4:"; // raise the number when drafts change shape: older ones are then ignored
 const here = new Map(); // used when the browser forbids sessionStorage
 
 export function keepDraft(route, owner, draft) {

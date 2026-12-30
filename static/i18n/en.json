@@ -114,6 +114,10 @@
   "error.audio_too_large": "This recording is too large. Please speak again, in less time.",
   "error.voice_limit": "You have used all recordings for today. Please type the order.",
   "error.voice_not_ready": "Voice is not ready yet. Please type the order.",
+  "error.voice_loading": "Voice is still getting ready. Your recording is kept. Try again in a minute, or type the order.",
+  "error.voice_busy": "Many recordings are being read now. Yours is kept. Try again in a minute.",
+  "error.gemini_busy": "The form filler is busy. Wait a minute, then tap Try filling again.",
+  "error.gemini_failed": "The form filler did not answer. You can try again without speaking.",
 
   "measurement.chest": "Chest",
   "measurement.waist": "Waist",
@@ -252,7 +256,7 @@
   "speak.length": "Length: {time}",
   "speak.again": "Speak again",
   "speak.working": "Listening to your recording…",
-  "speak.working_hint": "Please keep this page open.",
+  "speak.working_hint": "This can take a minute or more. Please keep this page open.",
   "speak.no_speech": "I couldn't hear anything. Hold the phone closer and try again.",
   "speak.open_unfinished": "Go on with your unfinished spoken order",
   "speak.replace_ask": "Your last spoken order is not saved yet. If you speak a new one, it will be cleared.",
@@ -269,9 +273,13 @@
   "check.practice": "Practice mode: this is an example order, not what you said.",
   "check.explain": "Check every value before you save. Nothing is saved yet.",
   "check.not_filled": "I heard you, but could not fill in the form. Please type it. Your words are below.",
+  "check.nothing": "I heard you, but found no order in your words. Speak again, or type the order.",
+  "check.fill_again": "Try filling again",
+  "check.fill_again_ask": "The form will be filled again from your words. What you typed here will be cleared.",
   "check.unplaced": "Heard, but not placed in the form:",
   "check.everything": "Everything I heard",
   "check.heard": "Heard: \"{words}\"",
+  "check.language": "Language heard: {language}. If that is wrong, choose your language in Settings, then speak again.",
   "check.usual_unit": "No unit heard, so your usual one is used.",
   "check.no_date": "Leave it empty"
 }

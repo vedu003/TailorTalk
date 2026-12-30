@@ -20,3 +20,9 @@ class VoiceLimiter:
             if used >= limit:
                 raise AppError(429, "voice_limit", "No more recordings today. Please type.")
             self._used[tailor_id, today] = used + 1
+
+    def give_back(self, tailor_id: uuid.UUID, today: date) -> None:
+        """For a recording that could not be read, through no fault of the tailor."""
+        with self._lock:
+            if self._used.get((tailor_id, today)):
+                self._used[tailor_id, today] -= 1

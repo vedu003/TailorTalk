@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     supabase_publishable_key: SecretStr  # SecretStr keeps the key out of logs
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
-    voice_pipeline: Literal["whisper_gemini", "gemini_audio", "fake"] = "whisper_gemini"
+    voice_pipeline: Literal["whisper_gemini", "gemini_audio", "whisper", "fake"] = "whisper_gemini"
     whisper_model: str = "turbo"
     whisper_device: Literal["cpu", "cuda"] = "cpu"
     whisper_compute_type: str = "int8"
@@ -44,8 +44,8 @@ def load_settings(env_file: Path | None = ENV_FILE) -> Settings:
             name = str(problem["loc"][0]).upper()
             (missing if problem["type"] == "missing" else invalid).append(name)
 
-    if settings and settings.voice_pipeline != "fake" and settings.gemini_api_key is None:
-        missing.append("GEMINI_API_KEY (or set VOICE_PIPELINE=fake to run without it)")
+    if settings and "gemini" in settings.voice_pipeline and settings.gemini_api_key is None:
+        missing.append("GEMINI_API_KEY (or set VOICE_PIPELINE=whisper or fake to run without it)")
 
     if missing or invalid:
         lines = ["TailorTalk cannot start. Please fix your .env file:"]

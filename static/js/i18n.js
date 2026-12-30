@@ -45,6 +45,8 @@ export async function setLanguage(code) {
 
 export const language = () => current;
 export const locale = () => languages[current].locale;
+/** The name of a language, written in another: languageIn("en", "hi") is "Hindi". */
+export const languageIn = (written, code) => new Intl.DisplayNames(written, { type: "language" }).of(code);
 export const hasText = (key) => key in english;
 
 /** The text for a key. {name} in the text is replaced by values.name. */

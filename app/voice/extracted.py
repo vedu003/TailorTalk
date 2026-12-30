@@ -1,31 +1,35 @@
-"""What was understood from the spoken words, before any check. Gemini will fill this in (step 4).
+"""What was understood from the spoken words, before any check. Gemini fills this in.
 
 The descriptions are part of the instructions that Gemini reads.
 """
 
 from datetime import date
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field, WithJsonSchema
+
+Number = Annotated[Decimal, WithJsonSchema({"type": "number"})]
+# Gemini sometimes writes an empty text for "no number". That must not spoil the rest of the order.
+MaybeNumber = Annotated[Number | None, BeforeValidator(lambda value: None if value == "" else value)]
 
 
 class ExtractedMeasurement(BaseModel):
     key: str = Field(description="A key from the garment's list, or 'custom'")
     label: str = Field(description="The measurement name as spoken")
-    value: Decimal
+    value: MaybeNumber = Field(description="Null if no number was spoken")
     unit: Literal["in", "cm", "ft"] | None = Field(description="Only if spoken, else null")
-    extra_inches: Decimal | None = Field(description="For '3 feet 2 inches': value 3, extra_inches 2")
-    other_values: list[Decimal] = Field(description="Earlier numbers the tailor corrected")
+    extra_inches: MaybeNumber = Field(description="For '3 feet 2 inches': value 3, extra_inches 2")
+    other_values: list[Number] = Field(description="Earlier numbers the tailor corrected")
     source_text: str = Field(description="Exact words from the transcript")
 
 
 class ExtractedFabric(BaseModel):
     type: str | None
     colour: str | None
-    length: Decimal | None
+    length: MaybeNumber
     length_unit: Literal["m", "yd"] | None
-    price: Decimal | None
+    price: MaybeNumber
     source: Literal["shop", "customer"] | None
     source_text: str
 

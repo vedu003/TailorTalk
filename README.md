@@ -6,7 +6,7 @@ What is done and what is left is in [PROGRESS.md](PROGRESS.md).
 
 **Where the project is now:** Phase 1 is built: a tailor can log in, type an order, find it, edit it and
 delete it, on phones and laptops, in English and Hindi. Phase 2, voice, has begun: you can record an order
-and check a filled form, but the form holds an example order, not your own words yet.
+and the form fills itself in from your words. You check it, and then save.
 
 ## First-time setup
 
@@ -44,7 +44,7 @@ Open `.env` and fill in these three lines:
 |---|---|
 | `SUPABASE_URL` | The Project URL from your Supabase project |
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key. It starts with `sb_publishable_` |
-| `VOICE_PIPELINE` | `fake` for now, so no Gemini key is needed |
+| `VOICE_PIPELINE` | `whisper_gemini` to fill the form from your voice (needs `GEMINI_API_KEY`), `whisper` for your words only, or `fake` for example orders |
 
 To find the URL and key, open your project in Supabase and look under **Project Settings**, in the API
 sections. The **Connect** button at the top of the project page also shows them.
@@ -100,11 +100,37 @@ Press `Ctrl+C` in the terminal to stop the app.
 3. Open **Settings**, change **Screen language** to हिन्दी and save. The whole app is now in Hindi.
 4. Tap **Log out**, then log in again. Your settings are still there.
 
+### Speak an order (your real words)
+1. Open `.env`. Put your Gemini key after `GEMINI_API_KEY=` (see below), and change the voice line to
+   `VOICE_PIPELINE=whisper_gemini`. Save, stop the app with `Ctrl+C`, and
+   start it again.
+2. Wait until the terminal says `whisper model=turbo is ready`. The very first time, the voice model is downloaded
+   (about 1.6 GB), so leave the app running until then. You can use the rest of the app meanwhile.
+3. In **Settings**, choose the **Language you speak**. This works better than finding it automatically.
+4. Tap **Speak an order**, then **Start**. Read out an order with a made-up name, then tap **Stop**.
+5. The form opens, filled in from your words. Compare every number with what you said. Yellow boxes must be
+   confirmed or corrected. Numbers that were heard but not used are listed at the top.
+6. If the form filler is busy, your words are still shown. Tap **Try filling again**, or type the order.
+
+Your voice is turned into words on this computer, and the recording is never sent or saved. The **words** are sent to
+Google's Gemini, which puts them in the form. On Gemini's free plan, Google may use them to improve its products, so
+**use only made-up customers** until you have the paid plan.
+
+**To get a Gemini key:** open https://aistudio.google.com/apikey, sign in, click **Create API key**, and copy it into
+`.env`. Never share it. The free plan allows only a few orders a minute.
+
+**To be understood better:** choose your language in Settings, keep the mic close, speak slowly, and pause a little
+after each size. Numbers that sound alike, such as 14 and 40, are the hardest. Check every number.
+
+If your computer is slow, use `WHISPER_MODEL=small` in `.env`. It is faster, but makes more mistakes.
+
 ### Speak an order (practice mode)
+This shows the filled check screen. It needs `VOICE_PIPELINE=fake` in `.env`, and a restart of the app.
+
 1. On the home screen, tap **Speak an order**, then **Start**. Allow the microphone when the browser asks.
 2. Say anything, try **Pause** and **Go on**, then tap **Stop**.
-3. **Check the order** opens, already filled. **It is an example, not what you said.** Real voice reading comes
-   in a later step. Under each size you see the words it came from. Nothing is saved yet.
+3. **Check the order** opens, already filled. **It is an example, not what you said.**
+   Under each size you see the words it came from. Nothing is saved yet.
 4. The first recording after starting the app gives a clear order, for Ramesh. Tap **Save order** to save it.
 5. Record again. This time the order, for Suresh, is full of doubts. Two numbers are wrong on purpose: the
    shoulder says 13, but the words say 18. The button at the bottom counts what is left to check. For each
@@ -236,6 +262,12 @@ window. Some of them also need Docker, because they save orders in a temporary d
 python -m pytest -m browser
 ```
 
+One more group reads a few recordings with the real voice model. It downloads the model if you do not have it:
+
+```
+python -m pytest -m whisper
+```
+
 ## Add a screen language
 
 1. Copy `static/i18n/en.json` to a new file, such as `gu.json`, and translate the texts on the right.
@@ -265,6 +297,10 @@ app/                     the server (Python)
     fake.py              practice mode: two example orders that take turns
     extracted.py         the shape of what the AI hears in a recording
     draft.py             turns that into a filled form, and marks every doubt
+    whisper_stt.py       turns a recording into words, on this computer
+    gemini.py            puts the words into fields, with Google's Gemini
+    prompt.py            the instructions that Gemini gets
+    leftovers.py         finds numbers that were heard but not used
     audio.py             checks that a recording is real and not too long
     limit.py             how many recordings each tailor may send in a day
   routers/               WHAT THE SCREENS CAN ASK FOR, under /api
@@ -309,12 +345,10 @@ the login screen **calls**. In the same way, `helpers/garments.py` reads the lis
 | `already exists` in Supabase's SQL Editor | That file was already run. Do not run it again. Go on to the next one |
 | "Check your email" after creating an account | Confirm email is on. Open the link in the email, or see setup part 5 |
 | `missing_header` on the test page | Type `TailorTalk` in the `X-Requested-With` box |
+| "The form filler did not answer" | Gemini was busy, or the key in `.env` is wrong. Your words are kept. The terminal shows `status=400` for a wrong key, and 503 when Google is busy |
+| "Voice is still getting ready" | The voice model is loading or downloading. Your recording is kept, so tap **Use this recording** a little later |
+| `whisper model=... did not load` in the terminal | Check the internet and the `WHISPER_` lines in `.env`. The next recording tries again |
 | "Too many wrong passwords" | Wait 15 minutes, or restart the app |
 | `No module named ...` | Run `conda activate tailortalkenv`, then the install command in setup part 2 |
 | `Address already in use` | TailorTalk may already be running in another terminal. Stop it there with `Ctrl+C`. If it is not, change `PORT` in `app/__main__.py` to another number, such as 8002 |
 
-## Later steps
-
-These are not needed yet. Full instructions will be added here when each one is ready.
-
-- Create a Gemini key in Google AI Studio, for real voice

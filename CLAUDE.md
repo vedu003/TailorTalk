@@ -22,6 +22,7 @@ python -m pip install -r requirements.txt
 python -m app        # http://localhost:8001 (--wifi: also from a phone on the same wifi)
 python -m pytest          # normal tests, no internet or keys
 python -m pytest -m db    # database tests, in a throwaway Postgres (needs Docker)
+python -m pytest -m whisper   # real voice model on tests/speech/ (downloads 1.6 GB the first time)
 python -m pytest -m browser   # the screens in Google Chrome, at phone and laptop sizes (some need Docker)
 ```
 
@@ -44,7 +45,13 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
   `app/routers/voice.py` picks one. An example answer must always be marked `practice`, and shown as such.
 - `app/voice/draft.py` turns what a reader heard into the form. Nothing is dropped silently: what fits no box goes
   to `unplaced`. The page enforces doubts about the recording; the server checks only ranges and dates on save.
-- `av` opens only the two kinds in `app/voice/audio.py`. Never let it guess: some kinds can read other files.
+- `av` opens only the two kinds in `app/voice/audio.py`. Never let it guess: some kinds can read other files. So
+  Whisper gets sound from `decode()`, never the file, because its own reader guesses.
+- Change `prompt.py` only when real answers show a need. `leftovers.py` guards against what Gemini leaves out. Never
+  log an error's own text from Gemini: it can hold the words.
+- `HINTS` in `whisper_stt.py` holds no numbers or names, because Whisper could write them down unspoken. After
+  changing it, run the `whisper` tests.
+- The Whisper model loads in a thread that `start()` begins. Import `faster_whisper` only inside `load_model`.
 
 ## Screens (`static/`)
 - One page, no build step. `js/app.js` picks the screen from the address after `#`, `js/session.js` says

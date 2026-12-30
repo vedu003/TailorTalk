@@ -2,9 +2,9 @@
 
 What is finished and what is left. Updated at the end of every step.
 
-**Last updated:** 29 December 2026
-**Done so far:** all of Phase 1, and Phase 2 steps 1 and 2
-**Next:** Phase 2, step 3, voice to text (Whisper)
+**Last updated:** 30 December 2026
+**Done so far:** all of Phase 1, and Phase 2 steps 1 to 4
+**Next:** Phase 2, step 5, compare the two voice ways and report the 14 text examples
 
 ## Coming back after a break
 
@@ -30,6 +30,9 @@ What is finished and what is left. Updated at the end of every step.
 - [x] Type and save an order yourself (README, "Type an order")
 - [ ] Find, edit and delete a made-up order, and try the app on your own phone
 - [ ] Try the mic and check screens on the laptop, with both example orders (README, "Speak an order")
+- [x] Create a Gemini key and put it in `.env`
+- [ ] Set `VOICE_PIPELINE=whisper_gemini` in `.env` and speak a few orders. Note which numbers it gets wrong (README,
+      "Speak an order (your real words)")
 - [ ] Ask someone who reads Hindi well to check the Hindi screens (`static/i18n/hi.json`)
 - [ ] Ask a real tailor to review the sizes and ranges in `app/helpers/garments.json`
 
@@ -58,12 +61,10 @@ it by name and phone, and edit it, while a second tailor sees nothing of it.
       server and answered with example words (practice mode).
 - [x] **Step 2: check screen.** The form opens already filled, still from the practice answer. Each value shows
       the words it came from, and doubtful ones must be confirmed.
-- [ ] **Step 3: voice to text (Whisper).** Your real words appear. Typing still works if it fails.
-- [ ] **Step 4: text to order (Gemini).** Real words fill the form. Try again if it fails.
+- [x] **Step 3: voice to text (Whisper).** Your real words appear. Typing still works if it fails.
+- [x] **Step 4: text to order (Gemini).** Real words fill the form. Try again if it fails.
 - [ ] **Step 5: compare.** Send the recording straight to Gemini as a second way, run the 14 text examples from
       the requirements, and report the results.
-
-Needs from the owner: a Gemini key in `.env`, from step 4.
 
 ## Phase 3: photos
 
@@ -124,6 +125,18 @@ The app uses these answers until the owner decides.
   whole number in the words, because "paune solah" means 15.75.
 - Only one unfinished spoken order is kept. The app asks before a new recording replaces it.
 - "Copy sizes from last order" is not offered for a spoken order.
+- `VOICE_PIPELINE=whisper` was added: words only, with no Gemini key. It is useful if Gemini is not wanted.
+- The voice model loads beside the app, so login and typing work meanwhile. A recording sent too early is kept.
+- Recordings are read one at a time. One that waits longer than a minute is kept, to be sent again.
+- A recording that the app could not read, for example while loading, does not count towards the daily limit.
+- When the language is found automatically, the check screen names it, because a wrong guess spoils the words. In a
+  try with a computer voice, Hindi was once taken for English or Latin. Choosing the language avoids this.
+- Whisper gets a hint with tailoring words in English and Hindi, so that "sleeve" is not heard as "slim" or "sleep".
+  It does not fix numbers that sound alike, such as 14 and 40. The tailor must check every number.
+- Every number that was heard but not used is shown at the top of the check screen, even another person's size. Gemini
+  once left out all the sizes of an unclear order without saying so. Numbers spoken as words are not found this way.
+- Gemini gets a list of the next 14 days, so that it reads a delivery date instead of calculating it.
+- Only the words go to Gemini, never the recording. "Try filling again" counts towards the daily limit.
 - Home shows the first 12 orders to deliver, with a button for the rest.
 - A speaking language is chosen from 14 common in this region. The list is in `static/js/screens/settings.js`.
 - The app can be opened only from this computer, unless it is started with `--wifi`.

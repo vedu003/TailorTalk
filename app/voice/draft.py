@@ -27,7 +27,13 @@ from app.helpers.checks import (
 )
 from app.helpers.garments import CUSTOM, OTHER, allowed_measurements, garments
 from app.voice.base import VoiceResult
-from app.voice.extracted import ExtractedFabric, ExtractedItem, ExtractedMeasurement
+from app.voice.extracted import (
+    ExtractedFabric,
+    ExtractedItem,
+    ExtractedMeasurement,
+    ExtractedOrder,
+)
+from app.voice.leftovers import unused_numbers
 
 LARGEST = Decimal("9999.99")
 LARGEST_PRICE = Decimal("99999999.99")
@@ -58,6 +64,9 @@ class DraftMaker:
         return ""
 
     def size(self, spoken: ExtractedMeasurement, garment: str, group: SizeGroup) -> DraftSize | None:
+        if spoken.value is None:
+            self.put_aside(spoken.source_text, spoken.label)
+            return None
         in_feet = spoken.unit == "ft"
         value = feet_to_inches(spoken.value, spoken.extra_inches) if in_feet else spoken.value
         if not 0 < value <= LARGEST or two_decimals(value) == 0:
@@ -119,16 +128,30 @@ def last_of_each(spoken: list[ExtractedMeasurement]) -> list[ExtractedMeasuremen
     for one in spoken:
         name = one.key if one.key != CUSTOM else f"{CUSTOM} {one.label.strip().casefold()}"
         if earlier := kept.pop(name, None):
+            if one.value is None:
+                one, earlier = earlier, one  # a name without a number never replaces a number
             others = [*earlier.other_values, earlier.value, *one.other_values]
-            one = one.model_copy(update={"other_values": others})
+            one = one.model_copy(update={"other_values": [n for n in others if n is not None]})
         kept[name] = one
     return list(kept.values())
+
+
+def used_words(order: ExtractedOrder, unplaced: list[str]) -> list[str]:
+    """Every piece of the transcript that the tailor will see in the form, or beside it."""
+    used = [order.customer_phone, order.delivery_words, *unplaced]
+    for item in order.items:
+        used += [one.source_text for one in item.measurements]
+        used += [item.fabric and item.fabric.source_text, item.design_note]
+        if item.quantity:
+            used.append(str(item.quantity))
+    return [words for words in used if words]
 
 
 def make_draft(result: VoiceResult, default_unit: Unit, today: date) -> VoiceDraft:
     transcript = result.transcript.strip()
     draft = VoiceDraft(status="no_speech", transcript=transcript, order_date=today,
-                       detected_language=result.detected_language, practice=result.practice)
+                       detected_language=result.detected_language, practice=result.practice,
+                       error_code=result.error_code)
     if not transcript:
         return draft
     order = result.order
@@ -149,6 +172,8 @@ def make_draft(result: VoiceResult, default_unit: Unit, today: date) -> VoiceDra
     draft.delivery_date = DraftDelivery(value=order.delivery_date, heard=words, flags=flags)
     draft.items = [maker.item(item) for item in order.items]
     for words in order.unplaced:
+        maker.put_aside(words)
+    for words in unused_numbers(transcript, used_words(order, maker.unplaced), order.customer_phone or ""):
         maker.put_aside(words)
     draft.unplaced = maker.unplaced
     return draft

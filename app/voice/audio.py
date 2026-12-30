@@ -1,6 +1,7 @@
 """Checks a recording before it is used. It stays in memory and is never saved."""
 
 import io
+from collections.abc import Iterator
 
 import av
 
@@ -25,11 +26,11 @@ def find_type(audio: bytes) -> tuple[str, str]:
     raise bad_audio()
 
 
-def check_audio(audio: bytes, max_seconds: int) -> tuple[str, float]:
-    """Gives (mime type, real length in seconds). Recordings often do not say their own length, or
-    could say it wrongly, so the sound itself is measured. Reading stops soon after the limit."""
-    reader, mime_type = find_type(audio)
-    seconds = 0.0
+def sound_of(audio: bytes) -> Iterator[av.AudioFrame]:
+    """The sound, piece by piece. Damaged moments are left out, such as the end of an interrupted
+    recording. Refuses a file with no sound at all."""
+    reader, _ = find_type(audio)
+    found = False
     try:
         with av.open(io.BytesIO(audio), format=reader) as container:
             if not container.streams.audio:
@@ -38,14 +39,23 @@ def check_audio(audio: bytes, max_seconds: int) -> tuple[str, float]:
                 try:
                     frames = packet.decode()
                 except av.error.InvalidDataError:
-                    continue  # a damaged moment, such as the end of an interrupted recording
+                    continue
                 for frame in frames:
-                    seconds += frame.samples / frame.sample_rate
-                if seconds > max_seconds + EXTRA_SECONDS:
-                    raise AppError(422, "audio_too_long", "This recording is too long.")
+                    found = True
+                    yield frame
     except av.error.FFmpegError:
-        if not seconds:
-            raise bad_audio() from None
-    if not seconds:
+        pass  # it ends here. What came before is still good
+    if not found:
         raise bad_audio()
+
+
+def check_audio(audio: bytes, max_seconds: int) -> tuple[str, float]:
+    """Gives (mime type, real length in seconds). Recordings often do not say their own length, or
+    could say it wrongly, so the sound itself is measured. Reading stops soon after the limit."""
+    _, mime_type = find_type(audio)
+    seconds = 0.0
+    for frame in sound_of(audio):
+        seconds += frame.samples / frame.sample_rate
+        if seconds > max_seconds + EXTRA_SECONDS:
+            raise AppError(422, "audio_too_long", "This recording is too long.")
     return mime_type, seconds

@@ -8,7 +8,7 @@ import pytest
 from app.helpers.checks import check_heard, letters_and_digits, number_was_heard
 from app.voice.base import VoiceContext, VoiceResult
 from app.voice.draft import make_draft
-from app.voice.extracted import ExtractedFabric, ExtractedOrder
+from app.voice.extracted import ExtractedFabric, ExtractedItem, ExtractedOrder
 from app.voice.fake import FakePipeline, fabric, item, size
 
 MONDAY = date(2026, 12, 28)
@@ -191,3 +191,19 @@ def test_fabric_without_numbers():
     [one] = draft(item("shirt", "Shirt", [], fabric("linen", None, "linen"))).items
     assert (one.fabric.type, one.fabric.colour, one.fabric.length_unit, one.fabric.heard) == (
         "linen", "", "m", "linen")
+
+
+def test_a_size_without_a_number_stays_empty():
+    told_later = size("sleeve", None, "sleeve")
+    made = draft(item("shirt", "Shirt", [size("chest", 40, "chest 40"), told_later]))
+    assert [m.key for m in made.items[0].measurements] == ["chest"]
+    assert "sleeve" in made.items[0].missing and made.unplaced == ["sleeve"]
+
+    kept = only_size(size("chest", 40, "chest 40"), size("chest", None, "chest"))
+    assert (kept.value, kept.other_values) == (40, [])
+
+
+def test_an_empty_number_does_not_spoil_the_order():
+    """Gemini really answers like this."""
+    good = item("shirt", "Shirt", [size("chest", 40, "chest 40")]).model_dump_json()
+    assert ExtractedItem.model_validate_json(good.replace('"value":"40"', '"value":""')).measurements[0].value is None

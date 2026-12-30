@@ -4,7 +4,7 @@ import { api } from "../api.js";
 import { deviceTimezone } from "../dates.js";
 import { el, heading, icon, notice } from "../dom.js";
 import { choiceField, makeForm, selectField, textField } from "../form.js";
-import { errorText, language, languages, locale, t } from "../i18n.js";
+import { errorText, language, languageIn, languages, locale, t } from "../i18n.js";
 import { forgetSession, go, session, useProfile } from "../session.js";
 import { dropAllDrafts } from "../storage.js";
 
@@ -12,9 +12,8 @@ import { dropAllDrafts } from "../storage.js";
 const SPEECH = ["hi", "en", "gu", "mr", "pa", "bn", "ta", "te", "kn", "ml", "ur", "ne", "as", "sd"];
 
 function languageName(code) {
-  const nameIn = (tag) => new Intl.DisplayNames(tag, { type: "language" }).of(code);
-  const own = nameIn(code);
-  const known = nameIn(locale());
+  const own = languageIn(code, code);
+  const known = languageIn(locale(), code);
   return own === known ? own : `${own} (${known})`;
 }
 

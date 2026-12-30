@@ -22,7 +22,7 @@ export function newDraft(today, requestId) {
     items: [],
     next: 1,
     copied: false,
-    voice: null, // for a spoken order: { transcript, filled, unplaced, practice }
+    voice: null, // for a spoken order: { transcript, filled, unplaced, practice, language, error }
     pending: null, // what was sent, until the server has answered
     unsure: false, // no answer came, so the order may already be saved
   };
@@ -97,6 +97,10 @@ export function draftFromOrder(order, lists, unit, labelOf) {
 // by the server whenever a value changes.
 const FROM_RECORDING = ["converted_from_feet", "corrected", "source_not_found", "number_mismatch"];
 
+/** Whether the tailor has put anything in, which a newly filled form would replace. */
+export const hasContent = (draft) => Boolean(draft.customer || draft.items.length || draft.delivery_date
+  || Object.values(draft.person).some((text) => text.trim()));
+
 /** The server's answer to a recording. No value is changed here, and none counts as checked. */
 export function draftFromVoice(answer, lists, unit, requestId) {
   const draft = newDraft(answer.order_date, requestId);
@@ -106,6 +110,7 @@ export function draftFromVoice(answer, lists, unit, requestId) {
   draft.delivery_unclear = !draft.delivery_date && answer.delivery_date.flags.length > 0;
   draft.voice = {
     transcript: answer.transcript, filled: answer.status === "ok", unplaced: answer.unplaced, practice: answer.practice,
+    language: answer.detected_language, error: answer.error_code,
   };
   for (const spoken of answer.items) {
     const item = addItem(draft, spoken.garment, lists, unit);

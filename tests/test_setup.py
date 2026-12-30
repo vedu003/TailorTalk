@@ -42,7 +42,8 @@ def test_gemini_key_is_needed_only_for_real_voice(tmp_path):
     base = "SUPABASE_URL=http://test\nSUPABASE_PUBLISHABLE_KEY=k\n"
     with pytest.raises(SettingsError, match="GEMINI_API_KEY"):
         load_settings(write_env(tmp_path, base))
-    assert load_settings(write_env(tmp_path, base + "VOICE_PIPELINE=fake\n"))
+    for free in ("fake", "whisper"):
+        assert load_settings(write_env(tmp_path, base + f"VOICE_PIPELINE={free}\n"))
 
 
 def test_error_message_never_shows_values(tmp_path):

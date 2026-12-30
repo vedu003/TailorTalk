@@ -119,6 +119,8 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if app.state.voice:
+            app.state.voice.start()
         yield
         app.state.gateway.close()
 

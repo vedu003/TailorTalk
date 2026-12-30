@@ -4,16 +4,17 @@ import { api } from "../api.js";
 import { askFirst, el, heading, icon, loadInto, notice } from "../dom.js";
 import {
   addItem, addSize, changeGarment, confirmSize, copySizes, CUSTOM, deliveryFlagged, deliveryNeedsTap, deliveryUnclear,
-  draftFromOrder, hasOtherLetters, isConfirmed, itemsLeft, knownSizes, missingSizes, needsTap, newDraft, OTHER,
+  draftFromOrder, draftFromVoice, hasContent, hasOtherLetters, isConfirmed, itemsLeft, knownSizes, missingSizes, needsTap, newDraft, OTHER,
   phoneIsFine, problems, readQuantity, reasons, sizeMistake, toCheck, toSave, typeSize,
 } from "../draft.js";
 import { choiceField, field, selectField, textField } from "../form.js";
-import { errorText, t } from "../i18n.js";
+import { errorText, languageIn, locale, t } from "../i18n.js";
 import { parseNumber, parsePrice, toEnglishDigits } from "../numbers.js";
 import { customerLines, day, eighths, garmentText, sizeName, today } from "../records.js";
 import { go, session } from "../session.js";
 import { dropDraft, findDraft, keepDraft, newId } from "../storage.js";
 
+const FILL_TIME = 90 * 1000; // Gemini gets two tries of 30 seconds
 const TYPING_PAUSE = 400; // milliseconds without typing before the server is asked
 // After these, nobody can tell whether the order was saved.
 const NO_ANSWER = ["offline", "server_error", "service_unavailable"];
@@ -579,16 +580,45 @@ function orderForm({ route, draft, lists, content, restored }) {
     go(route); // for a spoken order, this leads back to the mic
   } }, t("form.start_again"));
 
+  /** Fills the form from the same words again, without speaking. */
+  async function fillAgain(button) {
+    if (hasContent(draft) && !await askFirst(t("check.fill_again_ask"), t("check.fill_again"))) return;
+    failure.replaceChildren();
+    button.disabled = saveButton.disabled = parts.disabled = true;
+    button.lastChild.textContent = t("common.wait");
+    let problem;
+    try {
+      const { transcript, language } = draft.voice;
+      const answer = await api("POST", "/voice/extract", { transcript }, { timeout: FILL_TIME });
+      problem = answer.error_code && t(`error.${answer.error_code}`);
+      if (answer.status === "ok") {
+        keepDraft(route, owner, draftFromVoice({ ...answer, detected_language: language }, lists, unit, newId()));
+        if (content.isConnected) go(route);
+        return;
+      }
+    } catch (error) {
+      problem = errorText(error);
+    }
+    button.disabled = saveButton.disabled = parts.disabled = false;
+    button.lastChild.textContent = t("check.fill_again");
+    failure.replaceChildren(notice(problem ?? t("check.not_filled")));
+  }
+
   /** What was heard, and what still has no place. Stays on top while the tailor checks. */
   function voicePart() {
-    const { transcript, filled, unplaced, practice } = draft.voice;
+    const { transcript, filled, unplaced, practice, language, error } = draft.voice;
+    const empty = filled && !hasContent(draft) && !unplaced.length; // only a chat, for example
+    const again = el("button", { type: "button", class: "main", onclick: () => fillAgain(again) }, icon("done"), t("check.fill_again"));
+    const found = language && !practice && session.profile.speech_language === "auto";
     return el("section", { class: "card" },
       practice ? notice(t("check.practice")) : null,
-      el("p", {}, el("strong", {}, t(filled ? "check.explain" : "check.not_filled"))),
+      el("p", {}, el("strong", {}, t(empty ? "check.nothing" : filled ? "check.explain" : "check.not_filled"))),
+      error && !draft.pending ? el("div", {}, el("p", {}, t(`error.${error}`)), again) : null,
       unplaced.length ? el("div", { class: "ask" },
         el("p", {}, icon("alert"), el("strong", {}, t("check.unplaced"))),
         el("ul", {}, unplaced.map((words) => el("li", {}, words)))) : null,
-      el("details", { open: !filled }, el("summary", {}, t("check.everything")), el("blockquote", {}, transcript)),
+      el("details", { open: !filled || empty }, el("summary", {}, t("check.everything")), el("blockquote", { dir: "auto" }, transcript),
+        found ? el("p", { class: "hint" }, t("check.language", { language: languageIn(locale(), language) })) : null),
       draft.pending ? null : startAgain);
   }
 

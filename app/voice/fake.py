@@ -82,6 +82,12 @@ class FakePipeline:
     def __init__(self):
         self._turns = itertools.cycle([(EXAMPLE, example_order), (DOUBTFUL, doubtful_order)])
 
+    def start(self) -> None:
+        pass  # nothing to load
+
     def process(self, audio: bytes, mime_type: str, context: VoiceContext) -> VoiceResult:
         words, order = next(self._turns)
         return VoiceResult(transcript=words, detected_language="en", order=order(context), practice=True)
+
+    def fill(self, transcript: str, context: VoiceContext) -> VoiceResult:
+        return VoiceResult(transcript=transcript, practice=True)

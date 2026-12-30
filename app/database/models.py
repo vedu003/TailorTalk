@@ -376,11 +376,16 @@ class DraftItem(GarmentSummary):
     design_note: str
 
 
+class VoiceWords(BaseModel):
+    transcript: str = Field(min_length=1, max_length=20_000)
+
+
 class VoiceDraft(BaseModel):
     status: Literal["ok", "transcript_only", "no_speech"]
     transcript: str
     detected_language: str | None
     practice: bool  # these are example words, not what the tailor said
+    error_code: str | None = None  # why the form could not be filled, when trying again may help
     customer: DraftCustomer = DraftCustomer()
     order_date: date
     delivery_date: DraftDelivery = DraftDelivery()

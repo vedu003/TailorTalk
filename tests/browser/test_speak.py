@@ -1,11 +1,17 @@
 """The mic screen in Google Chrome. The microphone is Chrome's pretend one, which beeps."""
 
 import re
+from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from playwright.sync_api import expect
 
-from app.voice.base import VoiceResult
+from app.helpers.errors import AppError
+from app.voice.base import VoiceContext, VoiceResult
+from app.voice.extracted import ExtractedOrder
+from app.voice.fake import EXAMPLE, example_order
+from app.voice.gemini import FillError, WhisperGeminiPipeline
 from tests.browser.test_screens import SHOP, account, title
 from tests.conftest import check_layout
 
@@ -99,6 +105,79 @@ def test_words_without_a_filled_form(page, app):
     page.reload()
     expect(page.locator("blockquote")).to_be_visible()
     check_layout(page)
+
+
+def test_filling_again_after_gemini_failed(page, app):
+    answers = [FillError("gemini_failed"), FillError("gemini_busy"), example_order(VoiceContext("en", date.today()))]
+
+    def extract(*_):
+        answer = answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    app.state.voice = WhisperGeminiPipeline(
+        SimpleNamespace(transcribe=lambda *_: (EXAMPLE, "en")), SimpleNamespace(extract=extract))
+    page.context.grant_permissions(["microphone"])
+    account(page)
+    page.goto("/#/speak")
+    speak_an_order(page)
+    expect(page.get_by_text("The form filler did not answer.")).to_be_visible()
+    expect(page.locator("blockquote")).to_contain_text("chest 40")
+    check_layout(page)
+    tap(page, "Try filling again")
+    expect(page.get_by_role("alert")).to_contain_text("The form filler is busy")
+    page.get_by_label("Customer's name").fill("Typed")
+    tap(page, "Try filling again")
+    page.get_by_role("dialog").get_by_role("button", name="Cancel").click()
+    expect(page.get_by_label("Customer's name")).to_have_value("Typed")
+    tap(page, "Try filling again")
+    page.get_by_role("dialog").get_by_role("button", name="Try filling again").click()
+    expect(page.get_by_label("Customer's name")).to_have_value("Ramesh")
+    expect(page.get_by_label("Chest")).to_have_value("40")
+    expect(tap_target(page, "Try filling again")).to_have_count(0)
+
+
+def test_a_chat_without_an_order(page, app):
+    nothing = ExtractedOrder(customer_name=None, name_latin=None, customer_phone=None, delivery_date=None,
+                             delivery_words=None, items=[], unplaced=[])
+    app.state.voice = type("Chat", (), {
+        "process": lambda *_: VoiceResult(transcript="Have some tea", order=nothing)})()
+    page.context.grant_permissions(["microphone"])
+    account(page)
+    page.goto("/#/speak")
+    speak_an_order(page)
+    expect(page.get_by_text("found no order in your words")).to_be_visible()
+    expect(page.locator("blockquote")).to_have_text("Have some tea")
+
+
+def test_the_language_that_was_found_is_shown(page, app):
+    app.state.voice = type("Hindi", (), {
+        "process": lambda *_: VoiceResult(transcript="छाती 40", detected_language="hi")})()
+    page.context.grant_permissions(["microphone"])
+    account(page)
+    page.goto("/#/speak")
+    speak_an_order(page)
+    expect(page.get_by_text("Language heard: Hindi.")).to_be_visible()
+    expect(page.get_by_text("Practice mode")).to_have_count(0)
+    page.get_by_label("Customer's name").fill("Ramesh")
+    expect(page.locator("blockquote")).to_have_text("छाती 40")
+    check_layout(page)
+
+
+def test_a_recording_waits_while_the_voice_reader_loads(speak, app):
+    def loading(*_):
+        raise AppError(503, "voice_loading", "")
+    page, ready = speak, app.state.voice
+    app.state.voice = type("Loading", (), {"process": loading})()
+    tap(page, "Start")
+    wait_for_time(page, "0:01")
+    tap(page, "Stop")
+    expect(page.get_by_role("alert")).to_contain_text("Voice is still getting ready")
+    check_layout(page)
+    app.state.voice = ready
+    tap(page, "Use this recording")
+    title(page, "Check the order")
 
 
 def test_a_failed_upload_is_sent_again_without_speaking(speak):

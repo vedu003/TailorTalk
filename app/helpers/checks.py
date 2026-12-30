@@ -27,6 +27,7 @@ class Flag(BaseModel):
         "out_of_range", "unit_mismatch", "check_date",
         # These depend on the recording, so only the draft of a spoken order can have them.
         "converted_from_feet", "corrected", "source_not_found", "number_mismatch",
+        "name_unclear",
     ]
     suggested_unit: Unit | None = None
     # The usual lowest and highest size, in the unit of the value, to show to the tailor.

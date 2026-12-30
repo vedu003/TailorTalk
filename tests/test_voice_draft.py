@@ -207,3 +207,7 @@ def test_an_empty_number_does_not_spoil_the_order():
     """Gemini really answers like this."""
     good = item("shirt", "Shirt", [size("chest", 40, "chest 40")]).model_dump_json()
     assert ExtractedItem.model_validate_json(good.replace('"value":"40"', '"value":""')).measurements[0].value is None
+
+
+def test_a_garbled_name_must_be_confirmed():
+    assert codes(only_size(size("sleeve", 24, "slim 24", clear=False))) == ["name_unclear"]

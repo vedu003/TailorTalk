@@ -95,7 +95,7 @@ export function draftFromOrder(order, lists, unit, labelOf) {
 
 // These flags depend on the recording, so only this page can enforce them. The others are found again
 // by the server whenever a value changes.
-const FROM_RECORDING = ["converted_from_feet", "corrected", "source_not_found", "number_mismatch"];
+const FROM_RECORDING = ["converted_from_feet", "corrected", "source_not_found", "number_mismatch", "name_unclear"];
 
 /** Whether the tailor has put anything in, which a newly filled form would replace. */
 export const hasContent = (draft) => Boolean(draft.customer || draft.items.length || draft.delivery_date

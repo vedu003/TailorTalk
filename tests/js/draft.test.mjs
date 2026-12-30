@@ -167,7 +167,7 @@ const spoken = (sizes, changes = {}) => ({
 });
 
 test("every doubt from a recording needs its own tap, and typing clears it", () => {
-  const codes = ["corrected", "converted_from_feet", "source_not_found", "number_mismatch"];
+  const codes = ["corrected", "converted_from_feet", "source_not_found", "number_mismatch", "name_unclear"];
   const draft = d.draftFromVoice(spoken(["chest", "length", "sleeve", "neck"].map((key, i) =>
     spokenSize(key, "30", [codes[i]], { other_values: ["29"] }))), LISTS, "in", "id-1");
   const [item] = draft.items;

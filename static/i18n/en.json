@@ -116,7 +116,7 @@
   "error.voice_not_ready": "Voice is not ready yet. Please type the order.",
   "error.voice_loading": "Voice is still getting ready. Your recording is kept. Try again in a minute, or type the order.",
   "error.voice_busy": "Many recordings are being read now. Yours is kept. Try again in a minute.",
-  "error.gemini_busy": "The form filler is busy. Wait a minute, then tap Try filling again.",
+  "error.gemini_busy": "The form filler is busy. Wait a minute, then try again.",
   "error.gemini_failed": "The form filler did not answer. You can try again without speaking.",
 
   "measurement.chest": "Chest",
@@ -211,6 +211,7 @@
   "flag.corrected": "You also said {others}. Is this number right?",
   "flag.converted_from_feet": "You said feet. It is shown here in inches. Is it right?",
   "flag.source_not_found": "I am not sure you said this. Please check it.",
+  "flag.name_unclear": "The name of this size was not clear. Is it the right one?",
   "flag.number_mismatch": "This is not the number in the words I heard. Please check it.",
 
   "order.title": "Order",

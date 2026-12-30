@@ -1,0 +1,16 @@
+{
+ "language": "en",
+ "unit": "in",
+ "items": [
+  {
+   "garment": "shirt",
+   "sizes": {
+    "chest": 40,
+    "length": 29,
+    "shoulder": 18,
+    "sleeve": 24,
+    "neck": 15
+   }
+  }
+ ]
+}

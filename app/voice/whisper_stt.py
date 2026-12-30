@@ -7,16 +7,12 @@ login and typing work meanwhile.
 import logging
 import threading
 
-import av
-import numpy as np
-
 from app.helpers.errors import AppError
-from app.voice.audio import sound_of
+from app.voice.audio import decode
 from app.voice.base import VoiceContext, VoiceResult
 
 log = logging.getLogger("tailortalk")
 
-RATE = 16_000  # the sound that Whisper was trained on
 LONGEST_WAIT = 60  # seconds that a recording waits for the ones before it
 
 # Tells Whisper what it will hear, so that "sleeve" does not become "sleep". Written as a sentence on
@@ -33,18 +29,6 @@ def load_model(name: str, device: str, compute_type: str):
     from faster_whisper import WhisperModel  # slow to load, and not needed in practice mode
 
     return WhisperModel(name, device=device, compute_type=compute_type)
-
-
-def decode(audio: bytes) -> np.ndarray:
-    """The sound as numbers from -1 to 1. Whisper is never given the file itself: it would guess the
-    kind of file, and some kinds can read other files."""
-    resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
-    parts = []
-    for frame in sound_of(audio):
-        frame.pts = None  # a pause leaves a gap in the times, which does not matter here
-        parts += resampler.resample(frame)
-    parts += resampler.resample(None)
-    return np.concatenate([part.to_ndarray()[0] for part in parts]).astype(np.float32) / 32768
 
 
 class Transcriber:

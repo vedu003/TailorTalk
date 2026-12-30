@@ -13,8 +13,8 @@ from app.core.config import Settings
 from app.helpers.errors import AppError
 from app.routers.voice import make_pipeline
 from app.voice import whisper_stt
-from app.voice.audio import check_audio
-from app.voice.whisper_stt import HINTS, RATE, Transcriber, WordsOnlyPipeline, decode
+from app.voice.audio import RATE, check_audio, decode
+from app.voice.whisper_stt import HINTS, Transcriber, WordsOnlyPipeline
 from tests.test_auth import code
 from tests.test_voice import recording, send, tailor  # noqa: F401
 

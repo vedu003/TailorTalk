@@ -26,8 +26,8 @@ DOUBTFUL = (
 )
 
 
-def size(key, value, heard, unit=None, others=(), label=None):
-    return ExtractedMeasurement(key=key, label=label or key, value=value, unit=unit, extra_inches=None,
+def size(key, value, heard, unit=None, others=(), label=None, clear=True):
+    return ExtractedMeasurement(name_was_clear=clear, key=key, label=label or key, value=value, unit=unit, extra_inches=None,
                                 other_values=list(others), source_text=heard)
 
 

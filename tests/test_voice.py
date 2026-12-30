@@ -121,11 +121,8 @@ def test_wrong_forms(tailor):
     assert code(tailor.post("/api/voice/draft", content=iter([b"x"]))) == "bad_audio"  # size not known
 
 
-def test_visitors_and_unbuilt_readers(app, browser, tailor, new_browser):
+def test_visitors(new_browser):
     assert code(send(new_browser(), recording())) == "not_logged_in"
-    app.state.voice = None
-    response = send(tailor, recording())
-    assert (response.status_code, code(response)) == (503, "voice_not_ready")
 
 
 def test_words_are_never_logged(tailor, caplog):

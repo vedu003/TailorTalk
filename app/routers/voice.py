@@ -18,7 +18,7 @@ from app.voice.audio import check_audio
 from app.voice.base import VoiceContext, VoiceResult
 from app.voice.draft import make_draft
 from app.voice.fake import FakePipeline
-from app.voice.gemini import Extractor, WhisperGeminiPipeline, make_client
+from app.voice.gemini import Extractor, GeminiAudioPipeline, WhisperGeminiPipeline, make_client
 from app.voice.whisper_stt import Transcriber, WordsOnlyPipeline
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
@@ -31,17 +31,19 @@ UPLOAD = {"requestBody": {"required": True, "content": {"multipart/form-data": {
 
 
 def make_pipeline(settings: Settings):
-    """"gemini_audio" comes in the next step. Until then it gives None."""
     if settings.voice_pipeline == "fake":
         return FakePipeline()
     if settings.voice_pipeline == "gemini_audio":
-        return None
+        return GeminiAudioPipeline(make_extractor(settings))
     transcriber = Transcriber(
         settings.whisper_model, settings.whisper_device, settings.whisper_compute_type)
     if settings.voice_pipeline == "whisper":
         return WordsOnlyPipeline(transcriber)
-    client = make_client(settings.gemini_api_key.get_secret_value())
-    return WhisperGeminiPipeline(transcriber, Extractor(client, settings.gemini_model))
+    return WhisperGeminiPipeline(transcriber, make_extractor(settings))
+
+
+def make_extractor(settings: Settings) -> Extractor:
+    return Extractor(make_client(settings.gemini_api_key.get_secret_value()), settings.gemini_model)
 
 
 @router.get("/limits")
@@ -86,15 +88,9 @@ def make_answer(state, tailor: Tailor, read: Callable[[VoiceContext], VoiceResul
     return answer
 
 
-def voice_reader(state):
-    if state.voice is None:
-        raise AppError(503, "voice_not_ready", "This way of reading voice is not built yet.")
-    return state.voice
-
-
 def read_order(request: Request, tailor: Tailor, audio: bytes) -> VoiceDraft:
     state = request.app.state
-    voice = voice_reader(state)
+    voice = state.voice
     profile = load_profile(tailor)
     mime_type, seconds = check_audio(audio, state.settings.max_audio_seconds)
     return make_answer(state, tailor, lambda context: voice.process(audio, mime_type, context),
@@ -111,6 +107,6 @@ async def draft(request: Request, tailor: CurrentTailor) -> VoiceDraft:
 @router.post("/extract")
 def extract(words: VoiceWords, request: Request, tailor: CurrentTailor) -> VoiceDraft:
     """Fills the form from words that were heard before, when Gemini failed the first time."""
-    voice = voice_reader(request.app.state)
+    voice = request.app.state.voice
     return make_answer(request.app.state, tailor,
                        lambda context: voice.fill(words.transcript, context), load_profile(tailor))

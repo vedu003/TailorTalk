@@ -3,8 +3,8 @@
 What is finished and what is left. Updated at the end of every step.
 
 **Last updated:** 30 December 2026
-**Done so far:** all of Phase 1, and Phase 2 steps 1 to 4
-**Next:** Phase 2, step 5, compare the two voice ways and report the 14 text examples
+**Done so far:** all of Phase 1, and all of Phase 2
+**Next:** Phase 3, photos
 
 ## Coming back after a break
 
@@ -63,8 +63,32 @@ it by name and phone, and edit it, while a second tailor sees nothing of it.
       the words it came from, and doubtful ones must be confirmed.
 - [x] **Step 3: voice to text (Whisper).** Your real words appear. Typing still works if it fails.
 - [x] **Step 4: text to order (Gemini).** Real words fill the form. Try again if it fails.
-- [ ] **Step 5: compare.** Send the recording straight to Gemini as a second way, run the 14 text examples from
+- [x] **Step 5: compare.** Send the recording straight to Gemini as a second way, run the 14 text examples from
       the requirements, and report the results.
+
+**Phase 2 is finished when** practice mode shows every kind of warning, a spoken order fills two garments, and typing
+still works when Gemini fails.
+
+### Results of the comparison (30 December 2026)
+
+Text examples: all 14 from the requirements were right, and 7 more in English, Hindi and Gujarati. The answers can
+differ a little each time.
+
+Recordings: 7 made by a **computer voice**, some with noise. This is few, and a computer voice is not a tailor.
+
+| | `whisper_gemini` | `gemini_audio` |
+|---|---|---|
+| **Wrong without a warning** | **2** of 40 | **4** of 38 |
+| Wrong, with a warning | 4 | 0 |
+| Left empty | 4 | 0 |
+| Right, English | 24 of 26 | 24 of 26 |
+| Right, Hindi | 6 of 14 | 10 of 12 |
+| Seconds for each | 16 | 5 |
+| What Google receives | the words | your voice |
+
+`whisper_gemini` stays the normal way, because it had fewer wrong numbers without a warning. `gemini_audio` was much
+better in Hindi, but it twice turned a real 14 into 40, and 34 into 32. Neither reaches the goal of 1 in 100. Real
+recordings must decide (Phase 4).
 
 ## Phase 3: photos
 
@@ -137,6 +161,9 @@ The app uses these answers until the owner decides.
   once left out all the sizes of an unclear order without saying so. Numbers spoken as words are not found this way.
 - Gemini gets a list of the next 14 days, so that it reads a delivery date instead of calculating it.
 - Only the words go to Gemini, never the recording. "Try filling again" counts towards the daily limit.
+- When the name of a size was garbled, Gemini says so, and the tailor must confirm the size. Gemini had once guessed
+  "hip" for an unclear word, and nothing had warned.
+- With `gemini_audio`, silence is found on this computer and not sent. If Gemini fails, the recording is kept.
 - Home shows the first 12 orders to deliver, with a button for the rest.
 - A speaking language is chosen from 14 common in this region. The list is in `static/js/screens/settings.js`.
 - The app can be opened only from this computer, unless it is started with `--wifi`.

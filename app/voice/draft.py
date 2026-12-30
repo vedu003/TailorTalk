@@ -84,6 +84,8 @@ class DraftMaker:
         if in_feet:
             flags.append(Flag(code="converted_from_feet"))
         flags += check_heard(spoken.source_text, self.transcript, spoken.value, spoken.other_values)
+        if not spoken.name_was_clear:
+            flags.append(Flag(code="name_unclear"))
         return DraftSize(key=key, label=label, value=value, unit=unit,
                          unit_was_spoken=spoken.unit is not None, heard=spoken.source_text.strip(),
                          other_values=spoken.other_values, flags=flags)

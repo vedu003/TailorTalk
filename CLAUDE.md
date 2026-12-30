@@ -23,6 +23,7 @@ python -m app        # http://localhost:8001 (--wifi: also from a phone on the s
 python -m pytest          # normal tests, no internet or keys
 python -m pytest -m db    # database tests, in a throwaway Postgres (needs Docker)
 python -m pytest -m whisper   # real voice model on tests/speech/ (downloads 1.6 GB the first time)
+python -m eval.run_text       # text examples with the real Gemini. README has the one for recordings
 python -m pytest -m browser   # the screens in Google Chrome, at phone and laptop sizes (some need Docker)
 ```
 
@@ -47,7 +48,9 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
   to `unplaced`. The page enforces doubts about the recording; the server checks only ranges and dates on save.
 - `av` opens only the two kinds in `app/voice/audio.py`. Never let it guess: some kinds can read other files. So
   Whisper gets sound from `decode()`, never the file, because its own reader guesses.
-- Change `prompt.py` only when real answers show a need. `leftovers.py` guards against what Gemini leaves out. Never
+- Change `prompt.py` only when real answers show a need, and run `eval.run_text` after it. Judge voice by "wrong
+  without a warning", not by how much is right. The free plan allows few requests, so run `eval` sparingly.
+- `leftovers.py` guards against what Gemini leaves out. Never
   log an error's own text from Gemini: it can hold the words.
 - `HINTS` in `whisper_stt.py` holds no numbers or names, because Whisper could write them down unspoken. After
   changing it, run the `whisper` tests.

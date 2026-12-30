@@ -16,6 +16,8 @@ RULES
    ("my brother's chest is 42"), old sizes ("last time the waist was 32") and chat.
 3. If a size sounds relevant but you cannot tell which garment or measurement it
    belongs to, put the words in "unplaced". Do not force it into a field.
+   Speech recognition garbles names of sizes. If only one size sounds like the word, use it
+   and set "name_was_clear" to false. If more than one could be meant, or none, use "unplaced".
    A number that may be part of the order must never just disappear.
 4. A garment word starts or returns to that garment. Sizes after it belong to it until
    another garment is named. "Length" after "pant" is the pant's length.
@@ -23,7 +25,8 @@ RULES
    a quantity.
 6. If the tailor corrects a value ("40, no, 42"), use the last one and put the earlier
    numbers in "other_values".
-7. Set "unit" only if a unit was spoken. Otherwise leave it null.
+7. Set "unit" only if a unit was spoken, and then always: "2 feet" is value 2, unit "ft".
+   Otherwise leave it null.
 8. Convert spoken fractions to decimals: "saade pandrah" = 15.5, "paune solah" = 15.75,
    "sava pandrah" = 15.25, "dedh" = 1.5, "dhai" = 2.5, "fifteen and a half" = 15.5.
    Never correct a number because it looks unusual.
@@ -35,9 +38,23 @@ RULES
     day after today. If it is unclear, leave the date null but keep the spoken words.
 12. Fabric source is "shop" if sold by the shop, "customer" if the customer brought it,
     and null if not said. Keep colours, fabric names and notes in the speaker's language.
-13. Give the customer name as spoken, and also in English letters in "name_latin".
+13. Copy the customer name from the transcript in the same script, and give it also in
+    English letters in "name_latin".
 14. A size that was named without a number is left out of "measurements".
 """
+
+
+LISTEN = """\
+You get a recording instead of a transcript. First write "transcript": every word that was
+spoken, with numbers as digits. Never translate, and write each language in its own script,
+so Hindi in Devanagari and never in English letters. Write what you hear, not what would make
+sense: an unusual number may be right. Then fill "order" from that transcript only, by the rules below.
+
+"""
+
+
+def usual_language(code: str) -> str:
+    return "" if code == "auto" else f"The tailor chose this speaking language: {code}. Other words may be mixed in."
 
 
 def background(today: date) -> str:

@@ -3,6 +3,7 @@
 The descriptions are part of the instructions that Gemini reads.
 """
 
+import re
 from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -17,6 +18,8 @@ MaybeNumber = Annotated[Number | None, BeforeValidator(lambda value: None if val
 class ExtractedMeasurement(BaseModel):
     key: str = Field(description="A key from the garment's list, or 'custom'")
     label: str = Field(description="The measurement name as spoken")
+    name_was_clear: bool = Field(description="False if the measurement's name is misspelt or garbled in "
+                                             "the transcript, and you worked out what it must be")
     value: MaybeNumber = Field(description="Null if no number was spoken")
     unit: Literal["in", "cm", "ft"] | None = Field(description="Only if spoken, else null")
     extra_inches: MaybeNumber = Field(description="For '3 feet 2 inches': value 3, extra_inches 2")
@@ -52,3 +55,15 @@ class ExtractedOrder(BaseModel):
     delivery_words: str | None
     items: list[ExtractedItem]
     unplaced: list[str] = Field(description="Order-like words that could not be placed safely")
+
+
+class HeardOrder(BaseModel):
+    """When Gemini listens to the recording itself."""
+    transcript: str = Field(description="Every word that was spoken, exactly. Empty if nobody spoke")
+    language: str | None = Field(description="Two-letter code of the main language, such as hi")
+    order: ExtractedOrder
+
+    def language_code(self) -> str | None:
+        """The page can show only a real code."""
+        code = (self.language or "").strip().lower()
+        return code if re.fullmatch("[a-z]{2,3}", code) else None

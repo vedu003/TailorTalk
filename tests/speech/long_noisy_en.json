@@ -1,0 +1,24 @@
+{
+ "language": "en",
+ "unit": "in",
+ "items": [
+  {
+   "garment": "pant",
+   "sizes": {
+    "waist": 34,
+    "hip": 40,
+    "length": 41,
+    "thigh": 24,
+    "bottom": 14
+   }
+  },
+  {
+   "garment": "shirt",
+   "sizes": {
+    "chest": 14,
+    "neck": 15.5,
+    "sleeve": 25
+   }
+  }
+ ]
+}

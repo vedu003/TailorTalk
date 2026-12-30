@@ -1,0 +1,21 @@
+{
+ "language": "en",
+ "unit": "in",
+ "items": [
+  {
+   "garment": "shirt",
+   "sizes": {
+    "chest": 40,
+    "length": 29,
+    "sleeve": 24
+   }
+  },
+  {
+   "garment": "pant",
+   "sizes": {
+    "waist": 34,
+    "length": 40
+   }
+  }
+ ]
+}

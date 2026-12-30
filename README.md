@@ -5,7 +5,7 @@ saves it to the customer's record. The full plan is in [REQUIREMENTS.md](REQUIRE
 What is done and what is left is in [PROGRESS.md](PROGRESS.md).
 
 **Where the project is now:** Phase 1 is built: a tailor can log in, type an order, find it, edit it and
-delete it, on phones and laptops, in English and Hindi. Phase 2, voice, has begun: you can record an order
+delete it, on phones and laptops, in English and Hindi. Phase 2, voice, is built too: you can record an order
 and the form fills itself in from your words. You check it, and then save.
 
 ## First-time setup
@@ -44,7 +44,7 @@ Open `.env` and fill in these three lines:
 |---|---|
 | `SUPABASE_URL` | The Project URL from your Supabase project |
 | `SUPABASE_PUBLISHABLE_KEY` | The publishable key. It starts with `sb_publishable_` |
-| `VOICE_PIPELINE` | `whisper_gemini` to fill the form from your voice (needs `GEMINI_API_KEY`), `whisper` for your words only, or `fake` for example orders |
+| `VOICE_PIPELINE` | `whisper_gemini` to fill the form from your voice (needs `GEMINI_API_KEY`), `gemini_audio` for the second way, `whisper` for your words only, or `fake` for example orders |
 
 To find the URL and key, open your project in Supabase and look under **Project Settings**, in the API
 sections. The **Connect** button at the top of the project page also shows them.
@@ -115,6 +115,9 @@ Press `Ctrl+C` in the terminal to stop the app.
 Your voice is turned into words on this computer, and the recording is never sent or saved. The **words** are sent to
 Google's Gemini, which puts them in the form. On Gemini's free plan, Google may use them to improve its products, so
 **use only made-up customers** until you have the paid plan.
+
+**The second way:** with `VOICE_PIPELINE=gemini_audio`, Gemini listens to the recording itself. It is faster, but
+**your voice is then sent to Google**. "Compare the two voice ways" below says which one makes fewer mistakes.
 
 **To get a Gemini key:** open https://aistudio.google.com/apikey, sign in, click **Create API key**, and copy it into
 `.env`. Never share it. The free plan allows only a few orders a minute.
@@ -268,6 +271,46 @@ One more group reads a few recordings with the real voice model. It downloads th
 python -m pytest -m whisper
 ```
 
+## Compare the two voice ways
+
+These two tools use the real Gemini, so they need your key and the internet. On the free plan they sometimes wait
+for Google. They save nothing in Supabase.
+
+**Text examples.** Sends the example sentences in `eval/text_cases.json` to Gemini, and says which are right:
+
+```
+python -m eval.run_text
+```
+
+**Recordings.** Try it first with the computer-made recordings of this project:
+
+```
+python -m eval.run_audio --pipeline whisper_gemini --folder tests/speech
+python -m eval.run_audio --pipeline gemini_audio --folder tests/speech
+```
+
+Look first at **WRONG WITHOUT A WARNING**: wrong numbers that nobody would be asked about. The way with fewer of
+these is the better one, even if the other gets more sizes right.
+
+**With your own voice.** This tells you far more than a computer voice:
+
+1. Record an order with your phone's voice recorder, with a made-up name. It must be an `.m4a`, `.mp4` or `.webm` file.
+2. Copy it to the folder `eval/audio/` (create it once), for example as `order1.m4a`. This folder never goes to GitHub.
+3. Beside it, create `order1.json` with what you **really said**:
+   ```
+   {
+     "language": "hi",
+     "unit": "in",
+     "items": [
+       {"garment": "shirt", "sizes": {"chest": 40, "length": 29, "neck": 15.5}},
+       {"garment": "pant", "sizes": {"waist": 34, "length": "102 cm"}}
+     ]
+   }
+   ```
+   `language` is `hi`, `en`, `gu` and so on, or `auto`. The names of the sizes are those in
+   `app/helpers/garments.json`. For another garment, write its name as spoken, such as `"Kurta"`.
+4. Run the two commands above without `--folder tests/speech`.
+
 ## Add a screen language
 
 1. Copy `static/i18n/en.json` to a new file, such as `gu.json`, and translate the texts on the right.
@@ -298,7 +341,7 @@ app/                     the server (Python)
     extracted.py         the shape of what the AI hears in a recording
     draft.py             turns that into a filled form, and marks every doubt
     whisper_stt.py       turns a recording into words, on this computer
-    gemini.py            puts the words into fields, with Google's Gemini
+    gemini.py            fills the fields with Google's Gemini, from the words or from the recording
     prompt.py            the instructions that Gemini gets
     leftovers.py         finds numbers that were heard but not used
     audio.py             checks that a recording is real and not too long
@@ -330,7 +373,13 @@ static/                  the screens (what the tailor sees)
   js/i18n.js             finds the words in the right language
 
 supabase/migrations/     the database tables. Already run in Supabase, so do not change them
+eval/                    measures how well voice works, with the real Gemini
+  text_cases.json        example sentences, and what must come out
+  run_text.py            tries the sentences
+  run_audio.py           tries recordings
+  compare.py             finds the differences
 tests/                   the automatic tests
+  speech/                recordings of a computer voice, with what was said
 ```
 
 Two pairs share a name on purpose. `core/auth.py` knows **who** is logged in, and `routers/auth.py` is what

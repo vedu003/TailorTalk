@@ -4,9 +4,11 @@ import io
 from collections.abc import Iterator
 
 import av
+import numpy as np
 
 from app.helpers.errors import AppError
 
+RATE = 16_000  # samples in a second. Speech needs no more, and Whisper was trained on it
 EXTRA_SECONDS = 5  # the page stops at the limit, but a little late on a slow phone
 
 
@@ -59,3 +61,37 @@ def check_audio(audio: bytes, max_seconds: int) -> tuple[str, float]:
         if seconds > max_seconds + EXTRA_SECONDS:
             raise AppError(422, "audio_too_long", "This recording is too long.")
     return mime_type, seconds
+
+
+def decode(audio: bytes) -> np.ndarray:
+    """The sound as numbers from -1 to 1. Whisper is never given the file itself: it would guess the
+    kind of file, and some kinds can read other files."""
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
+    parts = []
+    for frame in sound_of(audio):
+        frame.pts = None  # a pause leaves a gap in the times, which does not matter here
+        parts += resampler.resample(frame)
+    parts += resampler.resample(None)
+    return np.concatenate([part.to_ndarray()[0] for part in parts]).astype(np.float32) / 32768
+
+
+def has_speech(sound: np.ndarray) -> bool:
+    from faster_whisper.vad import get_speech_timestamps  # slow to load, and not always needed
+
+    return bool(get_speech_timestamps(sound))
+
+
+def as_flac(sound: np.ndarray) -> bytes:
+    """A small file without any loss, and without what the phone wrote in its own file."""
+    file = io.BytesIO()
+    with av.open(file, "w", format="flac") as container:
+        stream = container.add_stream("flac", rate=RATE, layout="mono")
+        frame = av.AudioFrame.from_ndarray((sound * 32767).astype(np.int16).reshape(1, -1), "s16", "mono")
+        frame.sample_rate = RATE
+        size = stream.codec_context.frame_size or 4096
+        fifo = av.AudioFifo()
+        fifo.write(frame)
+        while piece := fifo.read(size, partial=True):
+            container.mux(stream.encode(piece))
+        container.mux(stream.encode(None))
+    return file.getvalue()

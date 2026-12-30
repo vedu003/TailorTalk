@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Response
 
 from app.core.auth import CurrentTailor, Tailor
+from app.database import photo_files
 from app.database.models import (
     Checked,
     CheckedItem,
@@ -37,7 +38,7 @@ FULL_ORDER = (
     f"id,order_date,delivery_date,status,{CUSTOMER},"
     "items:order_items(id,garment,garment_name,size_group,quantity,design_note,"
     "fabric:fabrics(type,colour,length::text,length_unit,price::text,source),"
-    "measurements(key,label,value::text,unit))"
+    "measurements(key,label,value::text,unit),photos(id,type,path))"
 )
 
 
@@ -123,8 +124,11 @@ def save_new_order(order: NewOrder, tailor: CurrentTailor) -> SavedOrder:
 
 @router.put("/{order_id}")
 def edit_order(order_id: uuid.UUID, order: OrderEdit, tailor: CurrentTailor) -> SavedOrder:
-    # PHASE 3: collect the photo paths of removed garments first, and delete those files after.
-    return save(order, tailor, order_id)
+    before = photo_files.paths_of_order(tailor, order_id)
+    saved = save(order, tailor, order_id)
+    if before:  # the photos of removed garments are gone from the table
+        photo_files.remove(tailor, sorted(set(before) - set(photo_files.paths_of_order(tailor, order_id))))
+    return saved
 
 
 # Reading and changing
@@ -154,10 +158,15 @@ def get_order(order_id: uuid.UUID, tailor: CurrentTailor) -> Order:
         tailor.db.table("orders").select(FULL_ORDER).eq("id", str(order_id))
         .order("position", foreign_table="items")
         .order("position", foreign_table="items.measurements")
+        .order("created_at", foreign_table="items.photos")
         .execute().data
     )
     if not rows:
         raise not_found()
+    photos = [photo for item in rows[0]["items"] for photo in item["photos"]]
+    links = photo_files.links(tailor, [photo["path"] for photo in photos])
+    for photo in photos:
+        photo["url"] = links.get(photo["path"])
     return Order(**rows[0])
 
 
@@ -171,7 +180,8 @@ def change_status(order_id: uuid.UUID, form: StatusChange, tailor: CurrentTailor
 
 @router.delete("/{order_id}", status_code=204)
 def delete_order(order_id: uuid.UUID, tailor: CurrentTailor) -> Response:
-    # PHASE 3: collect the photo paths first, and delete the files after the rows.
+    paths = photo_files.paths_of_order(tailor, order_id)
     if not tailor.db.table("orders").delete().eq("id", str(order_id)).execute().data:
         raise not_found()
+    photo_files.remove(tailor, paths)
     return Response(status_code=204)

@@ -18,7 +18,7 @@ def save(shop, **changes):
 
 def as_edit(order):
     """What the page sends to edit an order that it has loaded."""
-    items = [{k: v for k, v in item.items()} for item in order["items"]]
+    items = [{k: v for k, v in item.items() if k != "photos"} for item in order["items"]]
     return {"customer_id": order["customer"]["id"], "order_date": order["order_date"],
             "delivery_date": {"value": order["delivery_date"]}, "items": items}
 

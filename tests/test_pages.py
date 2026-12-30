@@ -49,6 +49,7 @@ def test_every_text_the_screens_ask_for_exists():
 def test_every_garment_and_server_error_has_a_text():
     code = "\n".join(p.read_text(encoding="utf-8") for p in Path("app").rglob("*.py"))
     errors = set(re.findall(r'AppError\(\s*\d+,\s*"(\w+)"', code)) | {e[1] for e in AUTH_ERRORS.values()}
+    errors |= {f"{file}_too_large" for file in ("audio", "photo")}  # made in uploads.py
     only_for_developers = {"missing_header"}
     assert {f"error.{e}" for e in errors - only_for_developers} <= ENGLISH.keys()
     assert {f"garment.{key}" for key in garments()} <= ENGLISH.keys()

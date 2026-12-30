@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 
 from app.core.auth import CurrentTailor
+from app.database import photo_files
 from app.database.models import Customer, CustomerInput, CustomerWithOrders, FoundCustomer, OrderSummary
 from app.helpers.errors import not_found
 from app.helpers.names import phone_digits_in, to_latin
@@ -74,7 +75,8 @@ def edit_customer(customer_id: uuid.UUID, form: CustomerInput, tailor: CurrentTa
 @router.delete("/{customer_id}", status_code=204)
 def delete_customer(customer_id: uuid.UUID, tailor: CurrentTailor) -> Response:
     """Deletes the customer with all their orders."""
-    # PHASE 3: collect the photo paths first, and delete the files after the rows.
+    paths = photo_files.paths_of_customer(tailor, customer_id)
     if not tailor.db.table("customers").delete().eq("id", str(customer_id)).execute().data:
         raise not_found()
+    photo_files.remove(tailor, paths)
     return Response(status_code=204)

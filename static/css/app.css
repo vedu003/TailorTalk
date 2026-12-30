@@ -219,6 +219,18 @@ dialog .danger:hover:enabled { background: #7f1414; }
 .facts dd { margin: 0; font-weight: 600; }
 .note { white-space: pre-wrap; }
 
+/* Photos */
+.photos { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .75rem; }
+.photos li { min-inline-size: 0; }
+.photos img { display: block; inline-size: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; }
+.photo { display: flex; inline-size: 100%; aspect-ratio: 1; padding: 0; border-color: var(--line); overflow: hidden; }
+.photos .waiting { grid-column: 1 / -1; display: grid; grid-template-columns: 6rem 1fr; gap: .75rem; align-items: start; }
+.photos .waiting img { opacity: .6; }
+.photos .chosen-photo img { opacity: 1; }
+.photo-view { max-inline-size: min(60rem, 100vw - 1rem); padding: .75rem; }
+.photo-view img { display: block; max-inline-size: 100%; max-block-size: calc(100dvh - 9rem); margin: 0 auto .75rem; border-radius: 8px; }
+@media (hover: hover) and (pointer: fine) { .touch-only { display: none; } }
+
 /* Wider screens: tablets and laptops */
 @media (min-width: 30rem) {
   .card { padding: 1.5rem; }

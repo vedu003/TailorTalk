@@ -32,6 +32,7 @@ const saved = {
     id: "i1", garment: "shirt", garment_name: "", size_group: "adult", quantity: 2, design_note: "two pockets",
     fabric: { type: "cotton", colour: "blue", length: "2.5", length_unit: "yd", price: null, source: "shop" },
     measurements: [{ key: "chest", label: "", value: "102", unit: "in" }, { key: "old_name", label: "", value: "9", unit: "cm" }],
+    photos: [{ id: "p1" }, { id: "p2" }],
   }],
 };
 
@@ -113,6 +114,8 @@ test("an edited order keeps its ids and values, and asks only about changes", ()
   assert.deepEqual(body.delivery_date, { value: "2026-05-08", confirmed: true });
   const [item] = body.items;
   assert.deepEqual([item.id, item.quantity, item.design_note], ["i1", 2, "two pockets"]);
+  assert.ok(!Object.keys(item).some((name) => name.startsWith("photo")));
+  assert.equal(draft.items[0].photos_saved, 2);
   assert.deepEqual(item.fabric, saved.items[0].fabric);
   assert.deepEqual(item.measurements.map((size) => [size.key, size.label, size.value, size.unit, size.confirmed]),
     [["chest", "", "102", "in", true], ["custom", "name of old_name", "9", "cm", true]]);
@@ -212,4 +215,24 @@ test("changing the garment of a spoken order keeps the words and the doubts", ()
   d.changeGarment(item, "pant", LISTS, "in", label);
   assert.deepEqual(d.reasons(item, item.sizes[0]).map((one) => one.code), ["number_mismatch", "moved"]);
   assert.equal(item.sizes[0].heard, "length 30");
+});
+
+test("the tailor hears of chosen photos that a refresh lost", () => {
+  const { item } = shirt();
+  item.photos_chosen = 3;
+  d.countPhotos(item, 3);
+  assert.deepEqual([item.photos_chosen, item.photos_lost], [3, 0]);
+  d.countPhotos(item, 1);
+  d.countPhotos(item, 1); // looking twice does not count them twice
+  assert.deepEqual([item.photos_chosen, item.photos_lost], [1, 2]);
+});
+
+test("a garment with only a photo is kept when old sizes are copied", () => {
+  const { draft, item } = shirt({});
+  item.photos_chosen = 1;
+  d.addItem(draft, "pant", LISTS, "in"); // nothing in it, so it goes
+  d.copySizes(draft, saved, LISTS, "in", label);
+  assert.equal(draft.items[0], item);
+  assert.equal(draft.items.length, 1 + saved.items.length);
+  assert.equal(draft.items[1].photos_saved, 0); // the old photos stay with the old order
 });

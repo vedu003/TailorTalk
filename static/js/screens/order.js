@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { askFirst, el, heading, icon, loadInto, notice } from "../dom.js";
 import { choiceField } from "../form.js";
 import { errorText, t } from "../i18n.js";
+import { loadOrder, photosPart } from "../photos.js";
 import { day, dueLines, garmentText, sizeName, sizeText } from "../records.js";
 import { go, session } from "../session.js";
 
@@ -12,18 +13,19 @@ const STATUSES = ["pending", "ready", "delivered", "cancelled"];
 export function orderScreen(id) {
   const title = heading(t("order.title"));
   return loadInto(title, async (content) => {
-    const order = await api("GET", `/orders/${id}`);
+    const { order, lostPhotos } = await loadOrder(id);
     title.textContent = order.customer.name;
     const due = el("div", { class: "due-now" });
     const drawDue = () => due.replaceChildren(...dueLines(order).filter(Boolean));
     drawDue();
     content.replaceChildren(
+      lostPhotos ? notice(t("photo.no_place")) : "",
       el("section", { class: "card" },
         el("p", {}, el("a", { class: "link", href: `#/customer/${order.customer.id}` }, t("order.see_customer"))),
         order.customer.phone ? el("p", {}, el("a", { class: "link", href: `tel:${order.customer.phone}` }, order.customer.phone)) : null,
         facts([[t("form.order_date"), day(order.order_date)], [t("form.delivery_date"), due]]),
         statusPart(order, drawDue)),
-      el("div", { class: "cards" }, order.items.map(itemCard)),
+      el("div", { class: "cards" }, order.items.map((item) => itemCard(item, id))),
       el("div", { class: "buttons" },
         el("a", { class: "button", href: `#/edit/${id}` }, icon("type"), t("order.edit")),
         deletePart(order)));
@@ -52,7 +54,7 @@ function statusPart(order, changed) {
   return el("div", {}, box, problem);
 }
 
-function itemCard(item) {
+function itemCard(item, orderId) {
   const { fabric } = item;
   return el("section", { class: "card" },
     el("h2", {}, garmentText(item)),
@@ -68,7 +70,8 @@ function itemCard(item) {
       [t("fabric.source"), fabric.source && t(`fabric.source_${fabric.source}`)],
     ]) : null,
     item.design_note ? el("h3", {}, t("form.note")) : null,
-    item.design_note ? el("p", { class: "note" }, item.design_note) : null);
+    item.design_note ? el("p", { class: "note" }, item.design_note) : null,
+    photosPart(item, orderId));
 }
 
 function deletePart(order) {

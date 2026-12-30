@@ -18,7 +18,7 @@ from app.core.config import Settings, SettingsError, load_settings
 from app.database.db import SupabaseGateway
 from app.helpers.errors import AppError, add_error_handlers, error_response, server_error
 from app.helpers.garments import GarmentsError, garments
-from app.routers import auth, customers, orders, profile, voice
+from app.routers import auth, customers, orders, photos, profile, voice
 from app.routers import garments as garments_router
 from app.voice.limit import VoiceLimiter
 
@@ -32,7 +32,8 @@ STATIC = Path(__file__).parent.parent / "static"
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; object-src 'none'; base-uri 'none'; "
-    "form-action 'self'; frame-ancestors 'none'"
+    "form-action 'self'; frame-ancestors 'none'; "
+    "img-src 'self' blob: {photos}"  # blob: a photo that is still on its way
 )
 
 
@@ -44,7 +45,10 @@ def set_up_logging() -> None:
         log.setLevel(logging.INFO)
 
 
-def add_middleware(app: FastAPI) -> None:
+def add_middleware(app: FastAPI, photos: str) -> None:
+    """photos: the address that the photos come from."""
+    policy = CONTENT_SECURITY_POLICY.format(photos=photos)
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         request_id = uuid.uuid4().hex[:12]
@@ -73,7 +77,7 @@ def add_middleware(app: FastAPI) -> None:
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
         if request.url.path not in DOCS_PATHS:  # the developer page needs outside scripts
-            response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+            response.headers["Content-Security-Policy"] = policy
         # Records are never kept by the browser. Page files are, but it asks each time if they changed.
         response.headers["Cache-Control"] = "no-store" if is_api else "no-cache"
 
@@ -136,13 +140,15 @@ def create_app(
     app.state.voice_limiter = VoiceLimiter()
 
     add_error_handlers(app)
-    add_middleware(app)
+    address = httpx.URL(settings.supabase_url)
+    add_middleware(app, photos=f"{address.scheme}://{address.netloc.decode()}")
     describe_app_header(app)
     app.include_router(auth.router)
     app.include_router(profile.router)
     app.include_router(garments_router.router)
     app.include_router(customers.router)
     app.include_router(orders.router)
+    app.include_router(photos.router)
     app.include_router(voice.router)
 
     @app.get("/api/health")

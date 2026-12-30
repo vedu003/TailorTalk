@@ -325,12 +325,22 @@ def only_one(value):
     return value
 
 
+PhotoType = Literal["design", "fabric", "reference"]
+
+
+class Photo(BaseModel):
+    id: uuid.UUID
+    type: PhotoType
+    url: str | None  # works for an hour. None when storage could not be reached
+
+
 class Item(GarmentSummary):
     id: uuid.UUID
     size_group: SizeGroup
     design_note: str
     fabric: Annotated[Fabric | None, BeforeValidator(only_one)]
     measurements: list[Size]
+    photos: list[Photo]
 
 
 class Order(BaseModel):

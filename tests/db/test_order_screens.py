@@ -12,6 +12,7 @@ from app.main import create_app
 from app.voice.base import VoiceContext
 from tests.conftest import check_layout
 from tests.test_orders import example_order, size
+from tests.test_photos import picture
 
 pytestmark = [pytest.mark.db, pytest.mark.browser]
 HEADERS = {"X-Requested-With": "TailorTalk"}
@@ -85,7 +86,7 @@ def test_type_the_example_order_find_it_and_edit_it(shop):
     shirt.get_by_label("Sleeve", exact=True).fill("15 3/8")
     expect(shirt.get_by_text("= 15.38 (15⅜)")).to_be_visible()
     expect(shirt.get_by_text("Missing: Neck")).to_be_visible()
-    shirt.get_by_text("Fabric", exact=True).click()
+    shirt.locator("summary", has_text="Fabric").click()
     shirt.get_by_label("Fabric type").fill("cotton")
     shirt.get_by_label("Colour").fill("blue")
     shirt.get_by_label("Fabric length").fill("2½")
@@ -433,3 +434,341 @@ def test_a_spoken_order_with_every_doubt(shop, app):
         [("length", "42", "in"), ("custom", "9", "in")]]
     assert (order["items"][0]["quantity"], order["items"][0]["design_note"]) == (2, "two pockets")
     assert page.evaluate("sessionStorage.length") == 0
+
+
+# Photos
+
+
+@pytest.fixture
+def storage(page, live_supabase):
+    """The pretend photo storage, also reachable from the page."""
+    live_supabase.files.clear()
+
+    def give(route):
+        path = route.request.url.split("/order-photos/")[1].split("?")[0]
+        if path in live_supabase.files:
+            route.fulfill(body=live_supabase.files[path], content_type="image/jpeg")
+        else:
+            route.fulfill(status=400)
+
+    page.route("http://supabase.test/**", give)
+    yield live_supabase
+    live_supabase.storage_down = False
+
+
+def garment(page, name):
+    return page.locator("section.card").filter(has=page.get_by_role("heading", name=name, level=2))
+
+
+def choose(place, *files):
+    place.get_by_label("Choose photos").set_input_files(
+        [{"name": f"{i}.jpg", "mimeType": "image/jpeg", "buffer": file} for i, file in enumerate(files)])
+
+
+def has_width(image, width):
+    expect(image).to_have_js_property("naturalWidth", width)
+
+
+def test_add_look_at_and_delete_a_photo(shop, storage):
+    page = shop
+    order_id = save(page)
+    page.goto(f"/#/order/{order_id}")
+    shirt, pant = garment(page, "Shirt"), garment(page, "Pant")
+    shirt.get_by_label("What will the photo show?").select_option("Fabric")
+    choose(shirt, picture((3000, 1500)), picture())
+    photos = shirt.get_by_role("button", name="Open photo: Fabric")
+    expect(photos).to_have_count(2)
+    has_width(photos.first.locator("img"), 1600)  # made smaller on the phone
+    expect(pant.get_by_role("button", name="Open photo")).to_have_count(0)
+    check_layout(page)
+
+    page.reload()
+    expect(photos).to_have_count(2)
+    photos.first.click()
+    has_width(page.locator("dialog img"), 1600)
+    check_layout(page)
+    tap(page.get_by_role("dialog"), "Delete photo")
+    tap(page.get_by_role("dialog"), "Delete photo")  # "cannot be undone"
+    expect(photos).to_have_count(1)
+    page.reload()
+    expect(photos).to_have_count(1)
+    assert len(storage.files) == 1
+
+
+def test_a_failed_photo_is_sent_again(shop, storage):
+    page = shop
+    order_id = save(page)
+    page.goto(f"/#/order/{order_id}")
+    storage.storage_down = True
+    shirt = garment(page, "Shirt")
+    choose(shirt, picture(), picture())
+    expect(shirt.get_by_text("Photo not uploaded.")).to_have_count(2)
+    check_layout(page)
+    storage.storage_down = False
+    page.get_by_role("link", name="Home").click()  # it even survives a look at another screen
+    title(page, "Ravi Tailors")
+    page.goto(f"/#/order/{order_id}")
+    shirt.get_by_role("button", name="Try again").first.click()
+    expect(shirt.get_by_role("button", name="Open photo: Design")).to_have_count(1)
+    tap(shirt, "Leave it out")
+    expect(shirt.get_by_text("Photo not uploaded.")).to_have_count(0)
+    assert len(storage.files) == 1
+
+
+def test_wrong_files_and_too_many(shop, storage):
+    page = shop
+    page.goto(f"/#/order/{save(page)}")
+    shirt = garment(page, "Shirt")
+    choose(shirt, b"not a photo")
+    expect(shirt.get_by_text("This file cannot be used as a photo.")).to_be_visible()
+    choose(shirt, *[picture()] * 7)
+    expect(shirt.get_by_text("at most 6 photos")).to_be_visible()
+    expect(shirt.get_by_role("button", name="Open photo")).to_have_count(6)
+    expect(shirt.get_by_role("button", name="Choose photos")).to_be_hidden()
+    expect(garment(page, "Pant").get_by_role("button", name="Choose photos")).to_be_visible()
+
+
+def test_an_old_link_is_renewed(shop, storage):
+    page = shop
+    page.goto(f"/#/order/{save(page)}")
+    choose(garment(page, "Shirt"), picture())
+    expect(garment(page, "Shirt").get_by_role("button", name="Open photo")).to_have_count(1)
+    old = [1]  # how many links no longer work
+
+    def sometimes_old(route):
+        if old[0] == 0:
+            return route.fallback()
+        old[0] -= 1
+        return route.fulfill(status=400)
+
+    page.route("http://supabase.test/**", sometimes_old)
+    page.reload()
+    has_width(garment(page, "Shirt").locator(".photo img"), 300)
+    assert old == [0]
+    page.reload()
+    has_width(garment(page, "Shirt").locator(".photo img"), 300)
+    old[0] = 1
+    page.get_by_role("button", name="Open photo").click()
+    has_width(page.locator("dialog img"), 300)
+
+
+def test_photos_in_hindi(page, storage):
+    new_tailor(page, "hi")
+    page.goto(f"/#/order/{save(page)}")
+    page.get_by_label("फ़ोटो चुनें").first.set_input_files(
+        [{"name": "a.jpg", "mimeType": "image/jpeg", "buffer": picture()}])
+    expect(page.get_by_role("button", name="फ़ोटो खोलें: डिज़ाइन")).to_have_count(1)
+    assert not re.search("photo[.][a-z_]+", page.locator("main").inner_text())
+    check_layout(page)
+
+
+# Photos on the order form
+
+
+def photo_kinds(page):
+    """The saved order: each garment with the kinds of its photos."""
+    order = page.request.get(f"/api/orders/{page.url.split('/')[-1]}").json()
+    return [(item["garment"], [photo["type"] for photo in item["photos"]]) for item in order["items"]]
+
+
+def open_photos(place):
+    place.locator("summary", has_text="Photos").click()
+
+
+def ready(place, count):
+    expect(place.locator(".chosen-photo")).to_have_count(count)
+
+
+def start_order(page, *garments):
+    page.on("dialog", lambda dialog: dialog.accept())  # "leave this page?", when it is refreshed
+    page.goto("/#/new")
+    page.reload()
+    page.get_by_label("Customer's name").fill("Ramesh")
+    for name in garments:
+        tap(page, name)
+        open_photos(card(page, name).last)
+
+
+def test_photos_chosen_before_saving_reach_their_garments(shop, storage):
+    page = shop
+    start_order(page, "Shirt", "Pant", "Other garment", "Shirt")
+    first, second = card(page, "Shirt").first, card(page, "Shirt").last
+    pant, other = card(page, "Pant"), card(page, "Other garment")
+    choose(first, picture((3000, 1500)))
+    first.get_by_label("Garment", exact=True).focus()
+    first.get_by_label("Add another size").select_option("cuff")  # draws the card again
+    ready(first, 1)
+    has_width(first.locator(".chosen-photo img"), 1600)
+    pant.get_by_label("What will the photo show?").select_option("Fabric")
+    choose(pant, picture(), picture(), picture())
+    ready(pant, 3)
+    pant.get_by_role("button", name="Leave it out").first.click()
+    choose(other, picture())
+    ready(other, 1)
+    other.get_by_role("button", name="Remove", exact=True).click()
+    second.get_by_label("What will the photo show?").select_option("Example to follow")
+    choose(second, picture())
+    ready(second, 1)
+    check_layout(page)
+    page.get_by_role("link", name="Home").click()  # a look at another screen loses nothing
+    title(page, "Ravi Tailors")
+    page.get_by_role("link", name="Type an order").click()
+    ready(pant, 2)
+    ready(first, 1)
+    assert storage.files == {}  # nothing is sent before the order is saved
+
+    tap(page, "Save order")
+    expect(page.get_by_text("Order saved.")).to_be_visible()
+    expect(page.get_by_role("button", name="Open photo")).to_have_count(4)
+    assert photo_kinds(page) == [("shirt", ["design"]), ("pant", ["fabric", "fabric"]), ("shirt", ["reference"])]
+    assert len(storage.files) == 4
+    check_layout(page)
+    page.goto("/#/new")
+    tap(page, "Shirt")
+    ready(page, 0)  # the next order starts without photos
+
+
+def test_photos_while_editing(shop, storage):
+    page = shop
+    order_id = save(page)
+    page.goto(f"/#/order/{order_id}")
+    choose(garment(page, "Shirt"), *[picture()] * 4)
+    expect(page.get_by_role("button", name="Open photo")).to_have_count(4)
+    page.get_by_role("link", name="Edit").click()
+    title(page, "Edit order")
+    shirt = card(page, "Shirt")
+    open_photos(shirt)
+    expect(shirt.get_by_text("Already saved: 4.")).to_be_visible()
+    choose(shirt, *[picture()] * 3)
+    expect(shirt.get_by_text("at most 6 photos")).to_be_visible()
+    ready(shirt, 2)
+    expect(shirt.get_by_role("button", name="Choose photos")).to_be_hidden()
+    tap(page, "Other garment")
+    page.get_by_label("Name of the garment").last.fill("Kurta")
+    kurta = card(page, "Kurta")
+    open_photos(kurta)
+    choose(kurta, picture())
+    ready(kurta, 1)
+    card(page, "Pant").get_by_role("button", name="Remove", exact=True).click()
+    tap(page, "Save order")
+    expect(page.get_by_text("Order saved.")).to_be_visible()
+    expect(page.get_by_role("button", name="Open photo")).to_have_count(7)
+    assert photo_kinds(page) == [("shirt", ["design"] * 6), ("other", ["design"])]
+
+
+def test_the_order_is_saved_even_if_a_photo_is_not(shop, storage):
+    page = shop
+    start_order(page, "Shirt")
+    choose(card(page, "Shirt"), picture())
+    storage.storage_down = True
+    tap(page, "Save order")  # at once: it waits until the photo is ready
+    expect(page.get_by_text("Order saved.")).to_be_visible()
+    expect(page.get_by_text("Photo not uploaded.")).to_be_visible()
+    assert len(orders(page)) == 1
+    storage.storage_down = False
+    tap(page, "Try again")
+    expect(page.get_by_role("button", name="Open photo")).to_have_count(1)
+    assert photo_kinds(page) == [("shirt", ["design"])]
+
+
+def test_photos_wait_for_an_order_whose_answer_was_lost(shop, storage):
+    page = shop
+    start_order(page, "Shirt")
+    choose(card(page, "Shirt"), picture())
+    ready(page, 1)
+
+    def lose_the_answer(route):
+        route.fetch()
+        route.abort()
+
+    page.route("**/api/orders", lose_the_answer)
+    tap(page, "Save order")
+    expect(page.get_by_role("alert")).to_contain_text("cannot tell if the order was saved")
+    expect(page.get_by_role("button", name="Leave it out")).to_be_disabled()
+    assert storage.files == {}
+    page.unroute("**/api/orders")
+    tap(page, "Send again")
+    expect(page.get_by_role("button", name="Open photo")).to_have_count(1)
+    assert len(orders(page)) == 1
+
+
+def test_photos_are_never_put_on_a_guessed_garment(shop, storage):
+    """The order was changed on another phone before its photos could be sent."""
+    page = shop
+    start_order(page, "Shirt")
+    choose(card(page, "Shirt"), picture())
+    ready(page, 1)
+
+    def other_garment(route):
+        answer = route.fetch()
+        order = answer.json()
+        order["items"][0]["garment"] = "pant"
+        route.fulfill(response=answer, json=order)
+
+    page.route(re.compile("/api/orders/[0-9a-f-]{36}$"), other_garment)
+    tap(page, "Save order")
+    expect(page.get_by_text("The photos were not added")).to_be_visible()
+    check_layout(page)
+    assert storage.files == {}
+
+
+def test_lost_wrong_and_cleared_photos_on_the_form(shop, storage):
+    page = shop
+    start_order(page, "Shirt")
+    shirt = card(page, "Shirt")
+    choose(shirt, b"not a photo")
+    expect(shirt.get_by_text("This file cannot be used as a photo.")).to_be_visible()
+    choose(shirt, picture(), picture())
+    ready(shirt, 2)
+    page.reload()
+    expect(shirt.get_by_text("Photos no longer here: 2.")).to_be_visible()
+    check_layout(page)
+    choose(shirt, picture())
+    ready(shirt, 1)
+    expect(shirt.get_by_text("Photos no longer here")).to_have_count(0)
+    page.get_by_role("link", name="Home").click()
+    page.get_by_role("link", name="Type an order").click()
+    ready(shirt, 1)
+    tap(page, "Start again")
+    tap(page.get_by_role("dialog"), "Start again")
+    expect(page.get_by_label("Customer's name")).to_have_value("")
+    tap(page, "Shirt")
+    ready(page, 0)
+
+
+def test_a_wrong_file_stops_the_save(shop, storage):
+    page = shop
+    start_order(page, "Shirt")
+    # Choosing and saving in one go, before the page has looked at the file.
+    page.evaluate("""() => {
+      const files = new DataTransfer();
+      files.items.add(new File(["x"], "a.jpg", { type: "image/jpeg" }));
+      const input = [...document.querySelectorAll("input[type=file]")].at(-1);
+      input.files = files.files;
+      input.dispatchEvent(new Event("change"));
+      document.querySelector(".save-bar button.main").click();
+    }""")
+    expect(page.get_by_text("This file cannot be used as a photo.")).to_be_visible()
+    expect(page.get_by_role("button", name="Save order")).to_be_enabled()
+    assert orders(page) == []
+    tap(page, "Save order")
+    expect(page.get_by_text("Order saved.")).to_be_visible()
+
+
+def test_a_photo_on_a_spoken_order_in_hindi(page, storage):
+    new_tailor(page, "hi")
+    page.context.grant_permissions(["microphone"])
+    page.goto("/#/speak")
+    page.reload()
+    page.get_by_role("button", name="शुरू करें", exact=True).click()
+    expect(page.locator(".time")).to_have_text("0:01")
+    page.get_by_role("button", name="बंद करें", exact=True).click()
+    form = page.locator("section.item").first
+    form.get_by_text("फ़ोटो", exact=True).click()
+    form.get_by_label("फ़ोटो चुनें").set_input_files([{"name": "a.jpg", "mimeType": "image/jpeg", "buffer": picture()}])
+    ready(form, 1)
+    assert not re.search("photo[.][a-z_]+", page.locator("main").inner_text())
+    check_layout(page)
+    page.locator(".save-bar button.main").click()
+    expect(page.get_by_role("button", name="फ़ोटो खोलें: डिज़ाइन")).to_have_count(1)
+    assert photo_kinds(page)[0][1] == ["design"]

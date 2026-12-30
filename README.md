@@ -6,7 +6,8 @@ What is done and what is left is in [PROGRESS.md](PROGRESS.md).
 
 **Where the project is now:** Phase 1 is built: a tailor can log in, type an order, find it, edit it and
 delete it, on phones and laptops, in English and Hindi. Phase 2, voice, is built too: you can record an order
-and the form fills itself in from your words. You check it, and then save.
+and the form fills itself in from your words. You check it, and then save. You can add
+photos to each garment, before or after you save.
 
 ## First-time setup
 
@@ -160,6 +161,24 @@ Use made-up customers while testing.
    **Copy sizes from last order**. You must confirm each copied size.
 
 If you leave the form or refresh the page, the unfinished order stays until you close the tab or log out.
+
+### Add photos to an order
+**While you type or check an order:**
+1. Under each garment, open **Photos**.
+2. Choose what the photo will show: the design, the fabric, or an example to follow.
+3. Tap **Choose photos**, or on a phone **Take a photo**. A garment can have 6 photos. **Leave it out** removes one.
+4. Tap **Save order**. The order is saved first, and then the photos are uploaded. You see them on the order.
+
+**On a saved order:** open it, and use **Photos** under a garment in the same way. Tap a photo to see it large, or to
+delete it.
+
+If a photo cannot be uploaded, the order is still saved. The photo says **Photo not uploaded**, and you can tap
+**Try again**. Until then, do not refresh or close the page, because the photo is only in the page's memory. If you
+do refresh an unfinished order, the form tells you how many photos to choose again.
+
+Photos are private: each link to one works for an hour, and only your login can ask for it. The place and phone that a
+camera writes into a photo are removed. When you delete a garment, an order or a customer, their photos are deleted too.
+To see the files, open **Storage** in Supabase, then **order-photos**.
 
 ### See the phone size on your laptop
 Open the app in Chrome, press `F12`, then `Ctrl+Shift+M`. Choose a phone at the top of the window.
@@ -329,10 +348,13 @@ app/                     the server (Python)
   database/              DATA
     db.py                the connection to Supabase
     models.py            the shape of the data: what a customer, order or size must look like
+    photo_files.py       the photo files in Supabase's private storage
   helpers/               SMALL TOOLS THAT MANY FILES USE
     checks.py            finds sizes and dates that look wrong
     garments.json        the lists of garments, sizes and usual ranges. You can change this one
     garments.py          reads garments.json and checks it for mistakes
+    uploads.py           receives a recording or photo, and refuses one that is too large
+    photos.py            checks a photo, makes it smaller, and removes hidden data such as the place
     names.py             prepares names and phone numbers for saving and searching
     errors.py            the error messages that the server sends to the screens
   voice/                 READING RECORDINGS
@@ -352,6 +374,7 @@ app/                     the server (Python)
     garments.py          sends the garment lists to the order form
     customers.py         search, view, edit and delete customers
     orders.py            check, save, list, view, edit and delete orders
+    photos.py            add and delete photos
     voice.py             takes a recording and answers with a filled form to check
 
 static/                  the screens (what the tailor sees)
@@ -362,6 +385,7 @@ static/                  the screens (what the tailor sees)
   js/screens/            LOGIN, SETTINGS, HOME, SPEAK, ORDER FORM, ORDER and CUSTOMER, one file each
                          (the check screen is the order form, already filled)
   js/draft.js            the rules of the order form
+  js/photos.js           choosing, sending and showing photos
   js/recorder.js         the microphone
   js/numbers.js          reads typed numbers such as 15 1/2
   js/dates.js            today, late, tomorrow
@@ -382,9 +406,10 @@ tests/                   the automatic tests
   speech/                recordings of a computer voice, with what was said
 ```
 
-Two pairs share a name on purpose. `core/auth.py` knows **who** is logged in, and `routers/auth.py` is what
+Some files share a name on purpose. `core/auth.py` knows **who** is logged in, and `routers/auth.py` is what
 the login screen **calls**. In the same way, `helpers/garments.py` reads the list, and
 `routers/garments.py` sends it.
+`helpers/photos.py` cleans a photo, and `routers/photos.py` is what the page calls.
 
 ## If something goes wrong
 

@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
 from starlette.exceptions import HTTPException
+from storage3.utils import StorageException
 from supabase_auth.errors import AuthError, AuthRetryableError
 
 log = logging.getLogger("tailortalk")
@@ -100,6 +101,12 @@ def add_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(APIError)
     def database_error(request: Request, error: APIError):
         return error_response(from_database_error(error))
+
+    @app.exception_handler(StorageException)
+    def storage_error(request: Request, error: StorageException):
+        log.error("photo storage error code=%s status=%s", getattr(error, "code", None),
+                  getattr(error, "status", None))
+        return error_response(service_unavailable())
 
     @app.exception_handler(httpx.RequestError)
     def network_error(request: Request, error: httpx.RequestError):

@@ -36,11 +36,15 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
   share a Supabase client between requests.
 - Never log or return names, phones, sizes, transcripts or tokens. `app/main.py` logs each request.
 - `app/helpers/checks.py` only reports. It must never change a value or unit. Use `Decimal`, never float.
+- Photos: removing a row does not remove its file. Whoever deletes rows that can have photos collects the paths first
+  and calls `photo_files.remove` after. Every photo goes through `clean_photo`, which removes hidden data.
+- Photos chosen on the order form stay in the page's memory until the order is saved. `sendChosen` in `js/photos.js`
+  finds a new garment's id by its place in the order, and `placePhotos` refuses if the garments differ. Never guess.
 - Typed numbers are read only in `static/js/numbers.js`, tested by Node through pytest. The server
   accepts plain decimals and refuses more than two decimal places.
 - `tests/db/test_records.py` runs the whole app on a real Postgres and PostgREST, with only login faked.
   Test every new database query there: the real data service answers in ways a fake one hides.
-- Tests use `tests/fake_supabase.py`, which stands in for Supabase over HTTP. Extend it for new calls.
+- Tests use `tests/fake_supabase.py`, which stands in for Supabase over HTTP, with its photo storage. Extend it for new calls.
 
 - Voice: every reader has the `VoicePipeline` shape in `app/voice/base.py`, and `make_pipeline` in
   `app/routers/voice.py` picks one. An example answer must always be marked `practice`, and shown as such.

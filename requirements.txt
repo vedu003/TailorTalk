@@ -19,6 +19,9 @@ numpy==2.6.0
 # Words to a filled form
 google-genai==3.12.0
 
+# Checking and cleaning photos
+pillow==13.0.0
+
 # Tests
 pytest==9.2.0
 httpx==0.28.1

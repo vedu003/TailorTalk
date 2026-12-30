@@ -54,6 +54,8 @@ export function addItem(draft, garment, lists, unit) {
     garment, garment_name: "", size_group: "adult", quantity: "1",
     fabric: { type: "", colour: "", length: "", length_unit: "m", price: "", source: "" },
     sizes: [], design_note: "",
+    // The photos themselves are in the page's memory (photos.js). A refresh loses those not sent yet.
+    photos_saved: 0, photos_chosen: 0, photos_lost: 0,
   };
   addMissing(item, lists, unit);
   draft.items.push(item);
@@ -86,6 +88,7 @@ export function draftFromOrder(order, lists, unit, labelOf) {
     item.id = saved.id;
     item.quantity = String(saved.quantity);
     item.design_note = saved.design_note;
+    item.photos_saved = saved.photos.length;
     for (const [name, value] of Object.entries(saved.fabric ?? {})) item.fabric[name] = value ?? "";
     // These exact values were checked when they were saved, so they are not asked about again.
     for (const size of item.sizes) if (size.typed) size.saved = signature(item, size);
@@ -100,6 +103,12 @@ const FROM_RECORDING = ["converted_from_feet", "corrected", "source_not_found", 
 /** Whether the tailor has put anything in, which a newly filled form would replace. */
 export const hasContent = (draft) => Boolean(draft.customer || draft.items.length || draft.delivery_date
   || Object.values(draft.person).some((text) => text.trim()));
+
+/** Compares a kept draft with the chosen photos that are still in memory, so that the tailor hears of lost ones. */
+export function countPhotos(item, inMemory) {
+  item.photos_lost += Math.max(0, item.photos_chosen - inMemory);
+  item.photos_chosen = inMemory;
+}
 
 /** The server's answer to a recording. No value is changed here, and none counts as checked. */
 export function draftFromVoice(answer, lists, unit, requestId) {
@@ -133,7 +142,7 @@ export function draftFromVoice(answer, lists, unit, requestId) {
 }
 
 const touched = (item) =>
-  item.id || item.garment_name || item.design_note || item.sizes.some((size) => size.typed)
+  item.id || item.garment_name || item.design_note || item.photos_chosen || item.photos_lost || item.sizes.some((size) => size.typed)
   || Object.entries(item.fabric).some(([name, value]) => name !== "length_unit" && value);
 
 /** Copies garments and sizes only, not the fabric or notes. Every copied size must be confirmed. */

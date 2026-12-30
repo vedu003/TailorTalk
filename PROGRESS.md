@@ -3,8 +3,8 @@
 What is finished and what is left. Updated at the end of every step.
 
 **Last updated:** 30 December 2026
-**Done so far:** all of Phase 1, and all of Phase 2
-**Next:** Phase 3, photos
+**Done so far:** all of Phase 1, all of Phase 2, and all of Phase 3
+**Next:** Phase 4, step 1, measuring accuracy. It needs your recorded sample orders (see Phase 4 below)
 
 ## Coming back after a break
 
@@ -33,6 +33,7 @@ What is finished and what is left. Updated at the end of every step.
 - [x] Create a Gemini key and put it in `.env`
 - [ ] Set `VOICE_PIPELINE=whisper_gemini` in `.env` and speak a few orders. Note which numbers it gets wrong (README,
       "Speak an order (your real words)")
+- [ ] Choose a photo while typing a made-up order and save it. Then delete the order, and see in Supabase **Storage** that the file is gone
 - [ ] Ask someone who reads Hindi well to check the Hindi screens (`static/i18n/hi.json`)
 - [ ] Ask a real tailor to review the sizes and ranges in `app/helpers/garments.json`
 
@@ -92,9 +93,14 @@ recordings must decide (Phase 4).
 
 ## Phase 3: photos
 
-- [ ] Add up to 6 photos per garment, and try again if an upload fails
-- [ ] Remove hidden data, such as location, from photos
-- [ ] Delete the photo files when a garment, order or customer is deleted (marked `PHASE 3` in the code)
+- [x] **Step 1: photos on a saved order.** Add up to 6 for each garment, see them, delete them, and try again if an
+      upload fails. Hidden data, such as the place, is removed. Deleting a garment, order or customer also deletes
+      the photo files.
+- [x] **Step 2: photos on the order form.** Choose photos while typing, checking or editing an order. They are sent after
+      it is saved, each to its own garment.
+
+**Phase 3 is finished when** photos show on the right garment, a failed upload can be repeated, and deleting an order
+leaves no files behind.
 
 ## Phase 4: accuracy
 
@@ -164,6 +170,15 @@ The app uses these answers until the owner decides.
 - When the name of a size was garbled, Gemini says so, and the tailor must confirm the size. Gemini had once guessed
   "hip" for an unclear word, and nothing had warned.
 - With `gemini_audio`, silence is found on this computer and not sent. If Gemini fails, the recording is kept.
+- A photo is made smaller on the phone before it is sent, to at most 1600 pixels, and cleaned again on the server.
+- A photo that is not uploaded yet stays in the page's memory. It survives other screens, but not a refresh.
+  After a refresh, the order form says how many photos to choose again.
+- The order is saved first, and photos after it. A photo that fails never undoes or delays the order.
+- A wrong file stops the save, so that the tailor notices it before the order is saved without that photo.
+- If the order was changed on another phone before its photos could be sent, they are not put on a guessed garment.
+  The tailor is asked to add them again.
+- The same photo sent twice, because an answer was lost, is saved once.
+- If a photo file cannot be deleted, its path is written in the terminal, so that it can be removed by hand.
 - Home shows the first 12 orders to deliver, with a button for the rest.
 - A speaking language is chosen from 14 common in this region. The list is in `static/js/screens/settings.js`.
 - The app can be opened only from this computer, unless it is started with `--wifi`.

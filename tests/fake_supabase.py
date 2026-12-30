@@ -27,6 +27,8 @@ class FakeSupabase:
         self.orders = []          # rows for the orders list
         self.customers = []       # rows that a search looks through
         self.saves = []           # what was sent to save_order
+        self.files = {}           # path in the photo storage -> content
+        self.storage_down = False
         self.save_error = None    # (status, code, details) to answer instead
 
     def transport(self):
@@ -65,10 +67,44 @@ class FakeSupabase:
         except jwt.InvalidTokenError:
             return None
 
+    def answer_storage(self, request, path):
+        """Like the real one with our rules: a tailor reaches only the folder with their own id."""
+        if self.storage_down:
+            return httpx.Response(500, json={"statusCode": "500", "error": "Internal", "message": "down"})
+        user_id = self.signed_in_user(request)
+        bucket = "order-photos"
+        if path == f"sign/{bucket}":
+            answer = [
+                {"error": None, "path": one, "signedURL": f"/object/sign/{bucket}/{one}?token=t"}
+                if one in self.files and one.split("/")[0] == user_id
+                else {"error": "Either the object does not exist or you do not have access to it",
+                      "path": one, "signedURL": None}
+                for one in json.loads(request.content)["paths"]]
+            return httpx.Response(200, json=answer)
+        if request.method == "DELETE" and path == bucket:
+            mine = [one for one in json.loads(request.content)["prefixes"]
+                    if one in self.files and one.split("/")[0] == user_id]
+            for one in mine:
+                del self.files[one]
+            return httpx.Response(200, json=[{"name": one} for one in mine])
+        if request.method == "POST":
+            name = path.removeprefix(f"{bucket}/")
+            assert name.split("/")[0] == user_id, "the storage rules would refuse this"
+            assert name not in self.files or request.headers["x-upsert"] == "true"
+            boundary = request.headers["Content-Type"].split("boundary=")[1].encode()
+            [part] = [one for one in request.content.split(b"--" + boundary) if b'name="file"' in one]
+            head, content = part.split(b"\r\n\r\n", 1)
+            assert b"image/jpeg" in head  # the bucket accepts nothing else
+            self.files[name] = content.removesuffix(b"\r\n")
+            return httpx.Response(200, json={"Key": f"{bucket}/{name}", "Id": str(uuid.uuid4())})
+        raise AssertionError(f"unexpected storage call: {request.method} {path}")
+
     def answer(self, request):
         if self.down:
             raise httpx.ConnectError("no network")
         path = request.url.path
+        if path.startswith("/storage/v1/object/"):
+            return self.answer_storage(request, path.removeprefix("/storage/v1/object/"))
         body = json.loads(request.content) if request.content else {}
 
         if path == "/auth/v1/.well-known/jwks.json":

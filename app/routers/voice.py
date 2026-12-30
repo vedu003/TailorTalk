@@ -6,12 +6,12 @@ from collections.abc import Callable
 
 from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
-from starlette.datastructures import UploadFile
 
 from app.core.auth import CurrentTailor, Tailor
 from app.core.config import Settings
 from app.database.models import Profile, VoiceDraft, VoiceLimits, VoiceWords
 from app.helpers.errors import AppError
+from app.helpers.uploads import read_file
 from app.routers.orders import today_in
 from app.routers.profile import load_profile
 from app.voice.audio import check_audio
@@ -24,7 +24,6 @@ from app.voice.whisper_stt import Transcriber, WordsOnlyPipeline
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 log = logging.getLogger("tailortalk")
 
-FORM_EXTRA = 10_000  # bytes that a form adds around its file
 UPLOAD = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
     "type": "object", "required": ["audio"],
     "properties": {"audio": {"type": "string", "format": "binary"}}}}}}}
@@ -49,26 +48,6 @@ def make_extractor(settings: Settings) -> Extractor:
 @router.get("/limits")
 def limits(request: Request, tailor: CurrentTailor) -> VoiceLimits:
     return VoiceLimits(max_seconds=request.app.state.settings.max_audio_seconds)
-
-
-async def read_audio(request: Request, max_mb: int) -> bytes:
-    """Reads the file named "audio". FastAPI's own way would first take in a file of any size, even
-    from a visitor who is not logged in."""
-    too_large = AppError(413, "audio_too_large", "This recording is too large.")
-    max_bytes = max_mb * 1024 * 1024
-    length = request.headers.get("Content-Length", "")
-    if not length.isdecimal():
-        raise AppError(411, "bad_audio", "The size of the recording is not known.")
-    if int(length) > max_bytes + FORM_EXTRA:
-        raise too_large
-    async with request.form(max_files=1, max_fields=1) as form:
-        file = form.get("audio")
-        if not isinstance(file, UploadFile):
-            raise AppError(422, "bad_audio", "Send one file named audio.")
-        audio = await file.read()
-    if len(audio) > max_bytes:
-        raise too_large
-    return audio
 
 
 def make_answer(state, tailor: Tailor, read: Callable[[VoiceContext], VoiceResult],
@@ -99,7 +78,7 @@ def read_order(request: Request, tailor: Tailor, audio: bytes) -> VoiceDraft:
 
 @router.post("/draft", openapi_extra=UPLOAD)
 async def draft(request: Request, tailor: CurrentTailor) -> VoiceDraft:
-    audio = await read_audio(request, request.app.state.settings.max_audio_mb)
+    audio = await read_file(request, "audio", request.app.state.settings.max_audio_mb)
     # Slow work runs beside the app, so that other tailors' pages stay fast.
     return await run_in_threadpool(read_order, request, tailor, audio)
 

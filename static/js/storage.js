@@ -1,7 +1,7 @@
 // Keeps unfinished orders in this tab, so that a refresh or a lost login does not lose them.
 // The browser forgets them when the tab closes. Each belongs to one tailor.
 
-const PREFIX = "tt_draft4:"; // raise the number when drafts change shape: older ones are then ignored
+const PREFIX = "tt_draft5:"; // raise the number when drafts change shape: older ones are then ignored
 const here = new Map(); // used when the browser forbids sessionStorage
 
 export function keepDraft(route, owner, draft) {
@@ -22,6 +22,7 @@ export function findDraft(route, owner) {
 }
 
 export function dropDraft(route) {
+  waitingPhotos.filter((one) => one.route === route).forEach(forgetPhoto);
   here.delete(route);
   try {
     sessionStorage.removeItem(PREFIX + route);
@@ -30,6 +31,7 @@ export function dropDraft(route) {
 
 export function dropAllDrafts() {
   dropRecording();
+  [...waitingPhotos].forEach(forgetPhoto);
   here.clear();
   try {
     for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
@@ -44,6 +46,16 @@ export const dropRecording = () => { recording = null; };
 export function findRecording(owner) {
   if (recording?.owner !== owner) dropRecording(); // somebody else has logged in
   return recording;
+}
+
+// Photos that are not on the server yet, also only in this page's memory. See photos.js.
+// Those chosen on an order form have its route, and go away with its draft.
+export const waitingPhotos = [];
+
+export function forgetPhoto(one) {
+  if (one.preview) URL.revokeObjectURL(one.preview);
+  const place = waitingPhotos.indexOf(one);
+  if (place >= 0) waitingPhotos.splice(place, 1);
 }
 
 /** crypto.randomUUID exists only on https and localhost, so this makes the same kind of id. */

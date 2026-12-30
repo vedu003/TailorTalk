@@ -3,13 +3,14 @@
 import { api } from "../api.js";
 import { askFirst, el, heading, icon, loadInto, notice } from "../dom.js";
 import {
-  addItem, addSize, changeGarment, confirmSize, copySizes, CUSTOM, deliveryFlagged, deliveryNeedsTap, deliveryUnclear,
+  addItem, addSize, changeGarment, confirmSize, copySizes, countPhotos, CUSTOM, deliveryFlagged, deliveryNeedsTap, deliveryUnclear,
   draftFromOrder, draftFromVoice, hasContent, hasOtherLetters, isConfirmed, itemsLeft, knownSizes, missingSizes, needsTap, newDraft, OTHER,
   phoneIsFine, problems, readQuantity, reasons, sizeMistake, toCheck, toSave, typeSize,
 } from "../draft.js";
 import { choiceField, field, selectField, textField } from "../form.js";
 import { errorText, languageIn, locale, t } from "../i18n.js";
 import { parseNumber, parsePrice, toEnglishDigits } from "../numbers.js";
+import { chosenCount, chosenPhotosPart, sendChosen, wrongPhoto } from "../photos.js";
 import { customerLines, day, eighths, garmentText, sizeName, today } from "../records.js";
 import { go, session } from "../session.js";
 import { dropDraft, findDraft, keepDraft, newId } from "../storage.js";
@@ -62,6 +63,9 @@ function orderForm({ route, draft, lists, content, restored }) {
   let tried = false; // Save was tapped, so empty boxes are pointed out from now on
   let matches = [];
   let updates = new Map(); // part of the form -> what to redraw when something changed
+
+  for (const item of draft.items) countPhotos(item, chosenCount(route, item));
+  const photoParts = new Map(); // garment -> its photos, kept when the rest of its card is drawn again
 
   const failure = el("div");
   const customerPart = el("section", { class: "card", "aria-labelledby": "customer-title" });
@@ -353,7 +357,15 @@ function orderForm({ route, draft, lists, content, restored }) {
       el("div", { class: "sizes" }, item.sizes.map((size, index) => sizeField(item, size, index, mine))),
       moreSizes(item),
       fabricPart(item, mine),
-      notePart(item));
+      notePart(item),
+      photosOf(item));
+  }
+
+  function photosOf(item) {
+    if (!photoParts.has(item.uid)) {
+      photoParts.set(item.uid, chosenPhotosPart({ route, item, changed: () => { if (content.isConnected) changed(); } }));
+    }
+    return photoParts.get(item.uid);
   }
 
   function quantityField(item, mine) {
@@ -551,12 +563,13 @@ function orderForm({ route, draft, lists, content, restored }) {
     try {
       if (!draft.pending) {
         tried = true;
-        await Promise.all([check(), findMatches()]);
-        [next] = stops();
+        const [wrong] = await Promise.all([wrongPhoto(route, itemsLeft(draft)), check(), findMatches()]);
+        [next] = wrong ? [{ field: `photos-${wrong.uid}` }] : stops();
       }
       if (!next) {
         saveButton.textContent = t("common.wait");
         const { id } = await send();
+        sendChosen(route, id, itemsLeft(draft)); // the order is safe now, whatever happens to a photo
         dropDraft(route);
         if (!content.isConnected) return; // the tailor has gone to another screen
         session.message = ["order.saved", "good"];
@@ -592,6 +605,7 @@ function orderForm({ route, draft, lists, content, restored }) {
       const answer = await api("POST", "/voice/extract", { transcript }, { timeout: FILL_TIME });
       problem = answer.error_code && t(`error.${answer.error_code}`);
       if (answer.status === "ok") {
+        dropDraft(route); // with the photos chosen for the old garments
         keepDraft(route, owner, draftFromVoice({ ...answer, detected_language: language }, lists, unit, newId()));
         if (content.isConnected) go(route);
         return;

@@ -90,7 +90,10 @@ def check_layout(page):
     page.wait_for_load_state("networkidle")
     assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
     small = page.evaluate("""() => [...document.querySelectorAll(
-        "button, select, input, textarea, summary, nav a, a.link, a.row, a.button")]
+        "button, select, input, textarea, summary, nav a, a.logo, a.link, a.row, a.button")]
         .filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 48)
         .map((e) => e.outerHTML)""")
     assert small == []
+    broken = page.evaluate("""() => [...document.querySelectorAll("#top span")]
+        .filter((e) => e.getBoundingClientRect().height > 40).map((e) => e.textContent)""")
+    assert broken == []  # the words in the top bar stay on one line

@@ -5,7 +5,7 @@ import { askFirst, el, heading, icon, loadInto, notice } from "../dom.js";
 import { choiceField } from "../form.js";
 import { errorText, t } from "../i18n.js";
 import { loadOrder, photosPart } from "../photos.js";
-import { day, dueLines, garmentText, sizeName, sizeText } from "../records.js";
+import { day, dueLines, garmentIcon, garmentText, sizeName, sizeText } from "../records.js";
 import { go, session } from "../session.js";
 
 const STATUSES = ["pending", "ready", "delivered", "cancelled"];
@@ -57,7 +57,7 @@ function statusPart(order, changed) {
 function itemCard(item, orderId) {
   const { fabric } = item;
   return el("section", { class: "card" },
-    el("h2", {}, garmentText(item)),
+    el("div", { class: "card-top" }, garmentIcon(item), el("h2", {}, garmentText(item))),
     item.size_group === "child" ? el("p", {}, t("form.child")) : null,
     item.measurements.length
       ? facts(item.measurements.map((size) => [sizeName(size), sizeText(size)]))

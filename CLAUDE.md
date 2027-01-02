@@ -66,6 +66,10 @@ python -m pytest -m browser   # the screens in Google Chrome, at phone and lapto
 - Every text goes through `t("key")`, with the key in every file of `static/i18n/`. Never use `innerHTML`.
 - Must work at 360 px and on a laptop: phone styles first, wider ones at the end of `css/app.css`. Buttons
   and inputs are at least 48 px high. Test each new screen at both sizes in `tests/browser/`.
+- The look: `hero()` in `js/dom.js` makes the teal sheet with the heading, and `.content` below it starts with a `.card`
+  that lies over its edge. Use the colour names at the top of `app.css`. Red, yellow and green only mean late or wrong,
+  doubtful, and good. Each screen has one `.main` button, the peach one. Fonts are our own files: the CSP blocks others.
+  `ART` in `js/dom.js` lists the parts of each large drawing in `art.svg`. The animations are in `app.css`.
 - The order form's rules are in `js/draft.js`, with no page or network, and tested in `tests/js/`. A tap on
   "It's correct" is stored with the exact value, unit and reason, so any later change needs a new tap.
   `draftFromVoice` fills the same draft from a recording. Its doubts are the `marks` of a size.

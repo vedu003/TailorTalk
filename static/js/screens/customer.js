@@ -20,7 +20,7 @@ export function customerScreen(id) {
       el("section", { class: "card", "aria-labelledby": "orders-title" },
         el("h2", { id: "orders-title" }, t("customer.orders")),
         customer.orders.length
-          ? el("ul", { class: "list" }, customer.orders.map((order) => orderRow(order, day(order.order_date), true)))
+          ? el("ul", { class: "list" }, customer.orders.map((order) => orderRow(order, day(order.order_date), { status: true })))
           : el("p", { class: "empty" }, t("home.no_orders_yet")))));
   });
 }

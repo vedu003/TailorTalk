@@ -436,6 +436,56 @@ def test_a_spoken_order_with_every_doubt(shop, app):
     assert page.evaluate("sessionStorage.length") == 0
 
 
+def test_find_an_old_order(shop):
+    page = shop
+    today = date.today()
+    last_year = today.replace(year=today.year - 1, day=1)
+    save(page, customer={"name": "Asha"})
+    for _ in range(31):
+        save(page, customer={"name": "Vijay"}, order_date=last_year.isoformat())
+    old = save(page, customer={"name": "रमेश", "phone": "98000 77777"}, order_date=f"{today.year - 2}-03-09")
+    page.goto("/#/orders")
+    page.reload()
+    rows = page.locator("a.order")
+    months = page.locator(".month h2")
+    expect(rows).to_have_count(30)
+    expect(months).to_have_text([today.strftime("%B %Y"), last_year.strftime("%B %Y")])
+    check_layout(page)
+    tap(page, "Show more")
+    expect(rows).to_have_count(33)
+    expect(months).to_have_count(3)  # the second month goes on under its own heading
+    expect(months.last).to_have_text(f"March {today.year - 2}")
+
+    box = page.get_by_role("searchbox")
+    box.press_sequentially("77777")
+    expect(rows).to_have_count(1)
+    expect(months).to_have_text([f"March {today.year - 2}"])
+    check_layout(page)
+    rows.click()
+    title(page, "रमेश")
+    page.go_back()
+    title(page, "Orders")
+    expect(box).to_have_value("77777")  # the same list as before
+    expect(rows).to_have_count(1)
+    page.get_by_role("radio", name="Ready").check()
+    expect(page.get_by_text("No orders found.")).to_be_visible()
+    assert page.request.patch(f"/api/orders/{old}/status", data={"status": "ready"}, headers=HEADERS).ok
+    box.fill("")
+    expect(rows).to_have_count(1)
+    page.get_by_role("radio", name="All").check()
+    expect(rows).to_have_count(30)
+    box.fill("77777")
+    expect(rows).to_have_count(1)
+
+    page.context.clear_cookies()  # the next tailor on this phone must not see what was searched
+    page.get_by_role("link", name="Home").click()
+    title(page, "Log in")
+    log_in(page, new_tailor(page))
+    page.goto("/#/orders")
+    title(page, "Orders")
+    expect(box).to_have_value("")
+
+
 # Photos
 
 

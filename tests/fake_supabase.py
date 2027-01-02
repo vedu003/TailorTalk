@@ -160,8 +160,11 @@ class FakeSupabase:
         if path == "/rest/v1/orders" and request.method == "GET":
             if "client_request_id" in request.url.params:  # no order is ever really saved here
                 return httpx.Response(200, json=[])
-            status = request.url.params["status"].removeprefix("eq.")
-            return httpx.Response(200, json=[o for o in self.orders if o["status"] == status])
+            params = request.url.params
+            status = params.get("status", "").removeprefix("eq.")
+            found = [o for o in self.orders if not status or o["status"] == status]
+            start = int(params.get("offset", 0))
+            return httpx.Response(200, json=found[start:start + int(params.get("limit", 1000))])
 
         if path == "/rest/v1/rpc/search_customers":
             found = [c for c in self.customers if body["p_latin"] and body["p_latin"] in c["name_latin"]

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The drawings. ART in js/dom.js says which parts make up each one, and app.css moves some of them. -->
+  <!-- Home -->
+  <g id="scene" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+
+        <path d="M20 400H565"/>
+        <!-- table and sewing machine -->
+        <path d="M330 268h220v14H330z" fill="#f8efe5"/><path d="M352 282l-14 118M528 282l14 118M346 340h188"/>
+        <path d="M352 268v-16h184v16z" fill="#16242b"/>
+        <path d="M368 176c0-16 10-26 26-26h112c18 0 28 10 28 28v74h-44v-46c0-6-3-9-9-9h-63v14h-22v-14h-28z" fill="#0b6b82"/>
+        <path d="M407 211v34M399 252h17" stroke="#16242b"/><circle cx="534" cy="196" r="17" fill="#f0c6b1"/><circle cx="534" cy="196" r="5" fill="#16242b"/>
+        <path d="M428 176h54" stroke="#f0c6b1"/><path d="M448 150v-9h26v9M451 141v-24h20v24" fill="#f4c542"/><path d="M451 125h20M451 133h20" stroke-width="1.500"/>
+        <path d="M461 117c-10-22-44-16-52 12-4 16-4 44-2 82" stroke-width="1.500"/>
+        <path d="M336 268c20-22 62-12 90-17l18 2c-8 26 4 52-10 82-18 8-40-4-56 6-20-20-32-46-42-73z" fill="#f0c6b1"/><path d="M352 276c12 24 20 40 32 54M392 268c-2 22 2 42 6 62" stroke-width="1.500"/>
+        <!-- the stand with a shirt that is being made -->
+        <path d="M192 318v64M192 372l-46 28M192 372l46 28M192 372v28" stroke-width="5"/>
+        <path d="M176 58c0-13 7-20 16-20s16 7 16 20v24h-32z" fill="#e0a98e"/><path d="M181 38c0-10 22-10 22 0" fill="#16242b"/>
+        <path d="M176 76c-16 12-46 14-60 30-10 14-2 44 6 66 8 24 4 44-4 76-6 24-8 48-6 62 48 14 112 14 160 0 2-14 0-38-6-62-8-32-12-52-4-76 8-22 16-52 6-66-14-16-44-18-60-30-8 12-24 12-32 0z" fill="#f8efe5"/>
+        <path d="M192 86v234c-28 1-56-3-80-10-2-14 0-38 6-62 8-32 12-52 4-76-8-22-16-52-6-66 14-16 44-18 60-30 4 6 10 10 16 10z" fill="#4c9db0"/>
+        <path d="M176 76l-14 18 30 20 30-20-14-18-16 20z" fill="#fffdfa"/>
+        <path d="M134 104c-4 30 4 56 10 84 4 30-8 70-12 120" stroke-dasharray="7 6" stroke="#fffdfa"/><path d="M250 104c4 30-4 56-10 84-4 30 8 70 12 120" stroke-dasharray="7 6" stroke-width="1.800"/>
+        <g fill="#16242b" stroke="none"><circle cx="202" cy="140" r="4"/><circle cx="202" cy="180" r="4"/><circle cx="202" cy="220" r="4"/><circle cx="202" cy="260" r="4"/></g>
+        <!-- tape -->
+        <path d="M150 88c-10 40-8 92-2 142l16-2c-6-48-6-96 2-144zM234 88c10 32 10 62 6 96l-16-2c4-32 2-60-6-94z" fill="#f4c542"/><path d="M148 110l8 1M146 130l8 0M146 150l8 0M146 170l8 0M147 190l8-1M149 210l8-1M238 108l-7 1M242 128l-8 0M242 148l-8 0M241 168l-8-1" stroke-width="1.800"/>
+        <!-- jar -->
+        <path d="M44 340h44l-4 60H48z" fill="#fffdfa"/><path d="M46 366h40l-1 14H47z" fill="#16242b"/><path d="M56 340L44 262l12-3 12 81M76 340l8-92" fill="#f0c6b1"/><path d="M80 252c-6-14 2-24 8-24s8 10 2 24z" fill="#0b6b82"/>
+        <!-- needle and thread -->
+        <path d="M398 48c40-34 74 20 112-8" stroke="#fffdfa" stroke-dasharray="7 7"/><path d="M510 40l34-22" stroke="#fffdfa" stroke-width="3.500"/>
+  </g>
+  <g id="button" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="70" cy="120" r="27" fill="#f0c6b1"/><circle cx="70" cy="120" r="19" stroke-width="1.500"/><g fill="#16242b" stroke="none"><circle cx="64" cy="114" r="3.500"/><circle cx="76" cy="114" r="3.500"/><circle cx="64" cy="126" r="3.500"/><circle cx="76" cy="126" r="3.500"/></g></g>
+  <g id="scissors" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M322 62l62-28M322 34l62 28" stroke="#16242b" stroke-width="6"/><circle cx="310" cy="27" r="12" fill="#f4c542"/><circle cx="310" cy="69" r="12" fill="#f4c542"/><circle cx="353" cy="48" r="3" fill="#fffdfa"/></g>
+
+  <!-- Log in: a sewing machine at work -->
+  <g id="machine" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M30 322h520v18H30z" fill="#fffdfa"/><path d="M70 340L54 406M510 340l16 66M62 374h456"/><path d="M14 406h552"/>
+    <path d="M128 322v-18h372v18z" fill="#16242b"/>
+    <path d="M168 214v-74c0-20 12-32 32-32h246c20 0 32 12 32 32v164h-76V196c0-10-5-15-15-15H232v33z" fill="#f8efe5"/>
+    <path d="M168 150h234v14H168z" fill="#4c9db0"/><path d="M402 150h76v14h-76z" fill="#4c9db0"/>
+    <circle cx="440" cy="232" r="13" fill="#f0c6b1"/><path d="M440 226v12"/><circle cx="440" cy="270" r="8" fill="#f4c542"/>
+    <path d="M316 108V94h44v14M320 94V48h36v46" fill="#f4c542"/><path d="M314 48h48" stroke-width="5"/><path d="M320 60h36M320 71h36M320 82h36" stroke-width="1.500"/>
+    <path d="M320 70C280 40 244 66 226 108" stroke="#fffdfa" stroke-width="1.800"/>
+    <path d="M186 214h28v12h-28z" fill="#16242b"/>
+    <path d="M26 356c-8-24 6-50 34-62 30-12 80-4 120-6l150 2c8 4 8 10 0 14H150c-34 0-44 12-46 40-2 14-20 26-40 24-16-2-32 2-38-12z" fill="#f0c6b1"/>
+    <path d="M58 318c-10 14-12 30-8 46M84 312c-8 14-10 28-8 44" stroke-width="1.500"/>
+    <path d="M214 226v58h14" stroke-width="3.500"/>
+  </g>
+  <g id="stitches" stroke="#0b6b82" stroke-width="3.500" stroke-linecap="round" fill="none"><path d="M200 296h-44c-44-2-74 0-86 22-6 12-8 28-6 44" stroke-dasharray="12 9"/></g>
+  <g id="needle" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M200 222v46" stroke-width="5"/><path d="M200 268v24" stroke="#fffdfa" stroke-width="3"/></g>
+  <g id="wheel" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="496" cy="186" r="30" fill="#0b6b82"/><circle cx="496" cy="186" r="20" stroke="#f0c6b1"/><path d="M496 166v40M476 186h40" stroke="#f0c6b1"/><circle cx="496" cy="186" r="6" fill="#f0c6b1"/></g>
+
+  <!-- Create account: a voice, a shirt that is measured, and a filled order -->
+  <g id="story" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M14 406h552"/>
+    <path d="M40 54h128c14 0 22 8 22 22v60c0 14-8 22-22 22h-38l-26 30-4-30H40c-14 0-22-8-22-22V76c0-14 8-22 22-22z" fill="#f0c6b1"/>
+    <path d="M82 222h36c8 0 14 6 14 14v46c0 20-14 32-32 32s-32-12-32-32v-46c0-8 6-14 14-14z" fill="#4c9db0"/><path d="M68 252h64M68 268h64" stroke-width="1.500"/>
+    <path d="M54 272c0 36 20 54 46 54s46-18 46-54M100 326v66" stroke-width="5"/><path d="M62 406c0-10 16-16 38-16s38 6 38 16z" fill="#16242b"/>
+    <path d="M426 150h124c8 0 12 4 12 12v220c0 8-4 12-12 12H426c-8 0-12-4-12-12V162c0-8 4-12 12-12z" fill="#fffdfa"/>
+    <path d="M462 138h52v24h-52z" fill="#f4c542"/><path d="M476 138c0-16 24-16 24 0" fill="#f4c542"/>
+    <path d="M434 196h22v22h-22zM434 252h22v22h-22zM434 308h22v22h-22z" fill="#f8efe5"/>
+    <path d="M472 202h66M472 214h40M472 258h54M472 270h66M472 314h66M472 326h30" stroke="#7d8a8f" stroke-width="4"/>
+    <path d="M434 358h108" stroke="#0b6b82" stroke-width="8"/>
+  </g>
+  <g id="wave-a" stroke="#0b6b82" stroke-width="8" stroke-linecap="round"><path d="M50 98v16M86 84v44M122 88v36M158 98v16"/></g>
+  <g id="wave-b" stroke="#07485a" stroke-width="8" stroke-linecap="round"><path d="M68 92v28M104 74v64M140 92v28"/></g>
+  <g id="shirt" stroke="#16242b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M300 92V80c0-8 12-10 12-22 0-16-24-16-25-2" stroke="#fffdfa" stroke-width="4"/>
+    <path d="M300 92l-62 30h124z" fill="#e0a98e"/>
+    <path d="M270 104c-22 6-44 12-56 22-12 12-20 44-26 74l38 12 10-32c4 50 2 110-2 160 44 10 88 10 132 0-4-50-6-110-2-160l10 32 38-12c-6-30-14-62-26-74-12-10-34-16-56-22-10 16-50 16-60 0z" fill="#f8efe5"/>
+    <path d="M300 116v230M270 104l30 30 30-30" /><path d="M270 104l-10 22 24 20 16-12zM330 104l10 22-24 20-16-12z" fill="#fffdfa"/>
+    <path d="M322 196h30v30l-15 8-15-8z" fill="#4c9db0"/><path d="M242 322c38 8 78 8 116 0" stroke-dasharray="7 6" stroke-width="1.800"/>
+    <g fill="#16242b" stroke="none"><circle cx="308" cy="170" r="3.500"/><circle cx="308" cy="250" r="3.500"/><circle cx="308" cy="286" r="3.500"/></g>
+  </g>
+  <g id="tape" fill="none"><path d="M228 210c44 14 100 14 144 0" stroke="#16242b" stroke-width="21" stroke-dasharray="152 400"/><path d="M229 210c44 14 99 14 142 0" stroke="#f4c542" stroke-width="16" stroke-dasharray="152 400"/></g>
+  <g id="tick-a" stroke="#17603a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M437 206l7 8 14-20" stroke-dasharray="40"/></g>
+  <g id="tick-b" stroke="#17603a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M437 262l7 8 14-20" stroke-dasharray="40"/></g>
+  <g id="tick-c" stroke="#17603a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M437 318l7 8 14-20" stroke-dasharray="40"/></g>
+</svg>

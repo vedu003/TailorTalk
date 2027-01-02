@@ -16,13 +16,31 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function icon(name) {
+function drawing(kind, file, names) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-  use.setAttribute("href", `/static/icons.svg#${name}`);
-  svg.append(use);
-  svg.setAttribute("class", "icon");
+  for (const name of names) {
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `/static/${file}#${name}`);
+    use.setAttribute("class", name);
+    svg.append(use);
+  }
+  svg.setAttribute("class", kind);
   svg.setAttribute("aria-hidden", "true");
+  return svg;
+}
+
+export const icon = (name) => drawing("icon", "icons.svg", [name]);
+
+// The parts of each large drawing, from back to front. They are in art.svg, and app.css moves some of them.
+const ART = {
+  home: ["scene", "button", "scissors"],
+  login: ["machine", "stitches", "needle", "wheel", "button"],
+  signup: ["story", "wave-a", "wave-b", "shirt", "tape", "tick-a", "tick-b", "tick-c"],
+};
+
+export function art(name) {
+  const svg = drawing(`art ${name}-art`, "art.svg", ART[name]);
+  svg.setAttribute("viewBox", "0 0 580 420");
   return svg;
 }
 
@@ -34,25 +52,28 @@ export function notice(text, kind = "bad") {
 /** The heading of a screen. It takes the focus, so that screen readers announce a new screen. */
 export const heading = (text) => el("h1", { tabindex: "-1" }, text);
 
+/** The coloured sheet at the top of a screen, with its heading. The first card below lies over its edge. */
+export const hero = (title, ...more) => el("div", { class: "hero" }, el("div", { class: "in" }, title, ...more));
+
 /** A message with a "Try again" button. */
 export const retryNotice = (text, action) =>
   el("div", {}, notice(text), el("button", { type: "button", onclick: action }, t("common.retry")));
 
 /** A screen whose content must be loaded first. load(content) fills it in. */
 export function loadInto(title, load) {
-  const content = el("div");
+  const content = el("div", { class: "content" });
   const start = async () => {
-    content.replaceChildren(el("p", { class: "empty", role: "status" }, t("common.loading")));
+    content.replaceChildren(el("p", { class: "card empty", role: "status" }, t("common.loading")));
     try {
       await load(content);
     } catch (error) {
       if (!error.code) console.error(error); // a mistake in our own code, not an answer of the server
       const gone = error.code === "not_found";
-      content.replaceChildren(gone ? notice(errorText(error)) : retryNotice(errorText(error), start));
+      content.replaceChildren(el("div", { class: "card" }, gone ? notice(errorText(error)) : retryNotice(errorText(error), start)));
     }
   };
   start();
-  return el("div", {}, title, content);
+  return el("div", {}, hero(title), content);
 }
 
 /** Asks before something that cannot be undone. Gives true only if the tailor taps the button. */

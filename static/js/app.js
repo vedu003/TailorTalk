@@ -7,6 +7,7 @@ import { customerScreen } from "./screens/customer.js";
 import { homeScreen } from "./screens/home.js";
 import { forgotScreen, loginScreen, resetScreen, signupScreen } from "./screens/login.js";
 import { orderScreen } from "./screens/order.js";
+import { ordersScreen } from "./screens/orders.js";
 import { checkScreen, editOrderScreen, newOrderScreen } from "./screens/order_form.js";
 import { settingsScreen } from "./screens/settings.js";
 import { speakScreen } from "./screens/speak.js";
@@ -18,6 +19,7 @@ const SCREENS = {
   forgot: forgotScreen,
   reset: resetScreen,
   home: homeScreen,
+  orders: ordersScreen,
   settings: settingsScreen,
   speak: speakScreen,
   check: checkScreen,
@@ -40,13 +42,18 @@ function languagePicker() {
   return picker;
 }
 
+/** The name on a sewn label, with a button as its "o". Screen readers get the plain name.
+ *  It opens Home, or the login screen for someone who is not logged in. */
+const brand = () => el("a", { class: "logo", href: session.loggedIn ? "#/home" : "#/login" },
+  el("span", { class: "brand", role: "img", "aria-label": "TailorTalk" }, "Tail", icon("button"), "rTalk"));
+
 function drawTop(open) {
   const link = (name) => el("a", { href: `#/${name}`, "aria-current": name === open ? "page" : null },
     icon(name), el("span", {}, t(`${name}.title`)));
   top.replaceChildren(el("div", { class: "inside" },
-    el("span", { class: "brand" }, "TailorTalk"),
+    brand(),
     session.loggedIn
-      ? session.profile && el("nav", { "aria-label": t("common.menu") }, link("home"), link("settings"))
+      ? session.profile && el("nav", { "aria-label": t("common.menu") }, link("home"), link("orders"), link("settings"))
       : languagePicker()));
 }
 
@@ -88,11 +95,11 @@ function readEmailLink() {
 }
 
 async function openSession() {
-  screen.replaceChildren(el("p", { class: "empty", role: "status" }, t("common.loading")));
+  screen.replaceChildren(el("p", { class: "content alone", role: "status" }, t("common.loading")));
   try {
     await loadSession();
   } catch (error) {
-    screen.replaceChildren(retryNotice(errorText(error), openSession));
+    screen.replaceChildren(el("div", { class: "content alone" }, retryNotice(errorText(error), openSession)));
     return;
   }
   show({ focus: false });

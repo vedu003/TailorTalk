@@ -11,7 +11,7 @@ import { choiceField, field, selectField, textField } from "../form.js";
 import { errorText, languageIn, locale, t } from "../i18n.js";
 import { parseNumber, parsePrice, toEnglishDigits } from "../numbers.js";
 import { chosenCount, chosenPhotosPart, sendChosen, wrongPhoto } from "../photos.js";
-import { customerLines, day, eighths, garmentText, sizeName, today } from "../records.js";
+import { customerLines, day, eighths, garmentIcon, garmentText, sizeName, today } from "../records.js";
 import { go, session } from "../session.js";
 import { dropDraft, findDraft, keepDraft, newId } from "../storage.js";
 
@@ -351,7 +351,7 @@ function orderForm({ route, draft, lists, content, restored }) {
       errorIn(name, tried && !item.garment_name.trim() ? t("invalid.empty") : "");
     });
 
-    return el("section", { class: "card item", id }, el("div", { class: "card-top" }, title, remove),
+    return el("section", { class: "card item", id }, el("div", { class: "card-top" }, garmentIcon(item), title, remove),
       el("div", { class: "columns" }, kind, name, group, quantityField(item, mine)),
       el("h3", {}, t("form.sizes")),
       el("div", { class: "sizes" }, item.sizes.map((size, index) => sizeField(item, size, index, mine))),

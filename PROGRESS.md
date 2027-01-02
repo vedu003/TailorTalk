@@ -2,8 +2,8 @@
 
 What is finished and what is left. Updated at the end of every step.
 
-**Last updated:** 30 December 2026
-**Done so far:** all of Phase 1, all of Phase 2, and all of Phase 3
+**Last updated:** 2 January 2027
+**Done so far:** all of Phase 1, all of Phase 2, all of Phase 3, the new look, and the Orders menu
 **Next:** Phase 4, step 1, measuring accuracy. It needs your recorded sample orders (see Phase 4 below)
 
 ## Coming back after a break
@@ -102,6 +102,20 @@ recordings must decide (Phase 4).
 **Phase 3 is finished when** photos show on the right garment, a failed upload can be repeated, and deleting an order
 leaves no files behind.
 
+## New look (extra, asked for by the owner)
+
+- [x] **New design on every screen**, from the owner's three example websites: teal and peach, round cards, a drawing
+      of a tailor's stand, and one large peach button for the main action. The name
+      is a sewn label with a button as its "o", and a tap on it opens Home. Checked in English and Hindi, on a phone and
+      a laptop.
+- [x] **An eye in the password box**, in place of the Show button, and a moving drawing of its own for each page: the
+      tailor's stand on Home, a sewing machine on login, and a voice, shirt and ticked order on create account.
+
+## Orders menu (extra, asked for by the owner)
+
+- [x] **Orders in the menu.** Every order, newest first, under month headings, with search by customer, a choice of status and
+      **Show more**. Home still shows only the orders to deliver.
+
 ## Phase 4: accuracy
 
 - [ ] Tool that measures how often voice gets sizes right, wrong or empty
@@ -179,6 +193,11 @@ The app uses these answers until the owner decides.
   The tailor is asked to add them again.
 - The same photo sent twice, because an answer was lost, is saved once.
 - If a photo file cannot be deleted, its path is written in the terminal, so that it can be removed by hand.
+- The red and yellow of one example website were left out of the design: here red means late or wrong, and yellow
+  means doubtful.
+- ¼, ½ and ¾ are shown in the phone's own font, because the new font draws them too small to read safely.
+- The search on Orders finds every customer whose name or phone contains the text, and also the 20 that are spelt most
+  like it. The customer search on Home gives 20 at most.
 - Home shows the first 12 orders to deliver, with a button for the rest.
 - A speaking language is chosen from 14 common in this region. The list is in `static/js/screens/settings.js`.
 - The app can be opened only from this computer, unless it is started with `--wifi`.

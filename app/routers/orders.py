@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import UTC, date, datetime
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Query, Response
 
 from app.core.auth import CurrentTailor, Tailor
 from app.database import photo_files
@@ -26,7 +27,7 @@ from app.helpers.checks import check_delivery, check_size, missing_sizes
 from app.helpers.errors import AppError, not_found
 from app.helpers.garments import garments
 from app.routers.customers import COLUMNS as CUSTOMER_COLUMNS
-from app.routers.customers import GARMENTS
+from app.routers.customers import GARMENTS, matching
 from app.routers.profile import load_profile
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -136,19 +137,33 @@ def edit_order(order_id: uuid.UUID, order: OrderEdit, tailor: CurrentTailor) -> 
 
 @router.get("")
 def list_orders(
-    tailor: CurrentTailor, status: Status | None = None, due_before: date | None = None
+    tailor: CurrentTailor,
+    status: Status | None = None,
+    due_before: date | None = None,
+    q: Annotated[str, Query(max_length=100)] = "",
+    newest: bool = False,
+    limit: Annotated[int, Query(ge=1, le=LIST_LIMIT)] = LIST_LIMIT,
+    offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> list[ListedOrder]:
-    """Earliest delivery first, so overdue orders are on top. No delivery date comes last."""
+    """Earliest delivery first, so overdue orders are on top. No delivery date comes last.
+    q is a customer's name or phone. With newest, the order that was taken last comes first. limit and offset give one part of the list."""
     query = tailor.db.table("orders").select(
-        f"id,order_date,delivery_date,status,{CUSTOMER},{GARMENTS}"
+        # "!inner" leaves out the orders whose customer does not match.
+        f"id,order_date,delivery_date,status,customer:customers!inner({CUSTOMER_COLUMNS}),{GARMENTS}"
     )
+    if text := q.strip():
+        query = query.or_(matching(tailor, text), reference_table="customer")
     if status:
         query = query.eq("status", status)
     if due_before:
         query = query.lt("delivery_date", due_before.isoformat())
+    if newest:
+        query = query.order("order_date", desc=True).order("created_at", desc=True)
+    else:
+        query = query.order("delivery_date", nullsfirst=False).order("created_at")
     return (
-        query.order("delivery_date", nullsfirst=False).order("created_at")
-        .order("position", foreign_table="garments").limit(LIST_LIMIT).execute().data
+        query.order("id")  # so that two parts of the list never hold the same order
+        .order("position", foreign_table="garments").range(offset, offset + limit - 1).execute().data
     )
 
 

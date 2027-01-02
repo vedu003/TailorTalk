@@ -85,10 +85,67 @@ def test_sign_up_set_up_and_come_back(page, supabase):
     page.get_by_role("button", name="Log in").click()
     expect(page.get_by_role("alert")).to_have_text("The email or password is wrong.")
     page.locator("#field-password").fill(LOGIN["password"])
-    page.get_by_role("button", name="Show").click()
+    page.get_by_role("button", name="Show password").click()
     expect(page.locator("#field-password")).to_have_attribute("type", "text")
     page.get_by_role("button", name="Log in").click()
     title(page, "Ravi Tailors")
+
+
+def test_the_eye_and_the_drawings(page):
+    def moving():
+        return page.evaluate("""() => document.getAnimations()
+            .filter((a) => a.playState === "running" && a.effect.target?.closest(".art"))
+            .map((a) => a.animationName)""")
+
+    account(page)
+    page.goto("/")
+    title(page, SHOP["shop_name"])
+    expect(page.locator("svg.home-art")).to_be_visible()
+    assert moving()
+    page.context.clear_cookies()
+
+    page.goto("/#/login")
+    page.reload()
+    title(page, "Log in")
+    expect(page.locator("svg.login-art")).to_be_visible()
+    assert {"sew", "turn", "seam"} <= set(moving())
+    password = page.locator("#field-password")
+    password.fill("made-up-pass")
+    expect(password).to_have_attribute("type", "password")
+    page.get_by_role("button", name="Show password").click()
+    expect(password).to_have_attribute("type", "text")
+    page.get_by_role("button", name="Hide password").click()
+    expect(password).to_have_attribute("type", "password")
+    expect(password).to_have_value("made-up-pass")
+
+    page.get_by_role("link", name="Create account").click()
+    title(page, "Create account")
+    expect(page.locator("svg.signup-art")).to_be_visible()
+    assert {"talk", "measure", "tick-a", "tick-b", "tick-c"} <= set(moving())
+    check_layout(page)
+    page.emulate_media(reduced_motion="reduce")  # the phone's own setting for people whom movement bothers
+    assert moving() == []
+
+
+def test_the_name_opens_home(page):
+    name = page.get_by_role("link", name="TailorTalk")
+    page.goto("/#/signup")
+    title(page, "Create account")
+    name.click()
+    title(page, "Log in")
+    page.get_by_label("Email").fill("ravi@example.com")
+    name.click()
+    expect(page.get_by_label("Email")).to_have_value("ravi@example.com")  # typing is kept
+
+    account(page)
+    page.reload()
+    title(page, SHOP["shop_name"])
+    for screen in ("orders", "settings", "new"):
+        page.goto(f"/#/{screen}")
+        expect(page.locator("main")).to_have_class(screen)
+        name.click()
+        title(page, SHOP["shop_name"])
+        expect(page.locator("main")).to_have_class("home")
 
 
 def test_hindi(page):
@@ -148,6 +205,43 @@ def test_home_orders_and_search(page, supabase):
     expect(page.get_by_text("No customer found.")).to_be_visible()
     search.fill("")
     expect(page.get_by_text("No customer found.")).to_have_count(0)
+
+
+def test_all_orders(page, supabase):
+    supabase.orders = [order("Ramesh", -2, [("shirt", "", 2)]), order("Asha", None),
+                       *(order(f"Extra {i}", 40) for i in range(65))]
+    for i, one in enumerate(supabase.orders):
+        one["id"] = f"11111111-1111-4111-8111-{i:012}"
+    supabase.orders[0]["status"] = "delivered"
+    account(page)
+    page.goto("/")
+    page.get_by_role("link", name="Orders").click()
+    title(page, "Orders")
+    rows = page.locator("a.order")
+    expect(rows).to_have_count(30)
+    expect(rows.first).to_contain_text("Shirt × 2")
+    expect(rows.first).to_contain_text("Delivered")
+    expect(rows.first).to_contain_text("Taken: ")
+    check_layout(page)
+    more = page.get_by_role("button", name="Show more")
+    more.click()
+    expect(rows).to_have_count(60)
+    supabase.down = True
+    more.click()
+    expect(page.get_by_role("alert")).to_contain_text("service cannot be reached", timeout=20000)
+    expect(rows).to_have_count(60)
+    supabase.down = False
+    page.get_by_role("button", name="Try again").click()
+    expect(rows).to_have_count(67)
+    expect(more).to_be_hidden()
+
+    page.get_by_role("radio", name="Delivered").check()
+    expect(rows).to_have_count(1)
+    page.get_by_role("link", name="Home").click()
+    page.get_by_role("link", name="Orders").click()
+    expect(rows).to_have_count(1)  # the choice is kept
+    page.get_by_role("radio", name="Cancelled").check()
+    expect(page.get_by_text("No orders found.")).to_be_visible()
 
 
 def test_no_connection(page, supabase):

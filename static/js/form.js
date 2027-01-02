@@ -1,6 +1,6 @@
 // Form fields with a label, a hint and an error message, and the sending of a form.
 
-import { el, notice } from "./dom.js";
+import { el, icon, notice } from "./dom.js";
 import { errorText, hasText, t } from "./i18n.js";
 
 export function field(name, label, input, hint) {
@@ -20,15 +20,19 @@ export function textField(name, label, { hint, ...attributes } = {}) {
 
 export function passwordField(name, label, { hint, ...attributes } = {}) {
   const input = el("input", { type: "password", maxlength: 72, ...attributes });
-  const button = el("button", { type: "button", class: "plain", "aria-pressed": "false" }, t("login.show_password"));
+  const button = el("button", { type: "button", class: "eye" });
+  const draw = () => {
+    const hidden = input.type === "password";
+    button.replaceChildren(icon(hidden ? "eye" : "eye-off"));
+    button.setAttribute("aria-label", t(hidden ? "login.show_password" : "login.hide_password"));
+  };
+  draw();
   button.addEventListener("click", () => {
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    button.setAttribute("aria-pressed", String(show));
-    button.textContent = t(show ? "login.hide_password" : "login.show_password");
+    input.type = input.type === "password" ? "text" : "password";
+    draw();
   });
   const box = field(name, label, input, hint);
-  const row = el("div", { class: "with-button" });
+  const row = el("div", { class: "password" });
   input.replaceWith(row);
   row.append(input, button);
   return box;

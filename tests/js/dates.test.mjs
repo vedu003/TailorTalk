@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { dueWhen, showDate, todayIn } from "../../static/js/dates.js";
+import { dueWhen, showDate, showMonth, todayIn } from "../../static/js/dates.js";
 import { allowedScreen } from "../../static/js/session.js";
 
 test("today is the tailor's day, not London's", () => {
@@ -19,6 +19,11 @@ test("when an order is due", () => {
 test("dates show the weekday, and the year only when it differs", () => {
   assert.match(showDate("2026-12-25", "2026-12-28", "en-IN"), /^Fri,? 25 Dec$/);
   assert.match(showDate("2027-01-01", "2026-12-28", "en-IN"), /2027/);
+});
+
+test("a month is written with its year", () => {
+  assert.equal(showMonth("2027-01-31", "en-IN"), "January 2027");
+  assert.match(showMonth("2026-12-01", "hi-IN"), /2026/);
 });
 
 test("which screen may be shown", () => {
@@ -40,4 +45,5 @@ test("which screen may be shown", () => {
   }
   assert.equal(allowedScreen("order", ready), "home");
   assert.equal(allowedScreen("new", ready), "new");
+  assert.equal(allowedScreen("orders", ready), "orders");
 });

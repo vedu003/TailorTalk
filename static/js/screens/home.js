@@ -1,7 +1,7 @@
 // Home: start an order, find a customer, and see which orders are due.
 
 import { api } from "../api.js";
-import { el, heading, icon, retryNotice } from "../dom.js";
+import { art, el, heading, hero, icon, retryNotice } from "../dom.js";
 import { errorText, t } from "../i18n.js";
 import { customerLines, orderRow } from "../records.js";
 import { session } from "../session.js";
@@ -11,10 +11,8 @@ const TYPING_PAUSE = 300; // milliseconds without typing before a search starts
 
 export function homeScreen() {
   return el("div", {},
-    heading(session.profile.shop_name || session.profile.name),
-    el("div", { class: "home-grid" },
-      el("div", {}, startOrder(), searchCustomers()),
-      dueOrders()));
+    hero(heading(session.profile.shop_name || session.profile.name), startOrder(), art("home")),
+    el("div", { class: "content" }, searchCustomers(), dueOrders()));
 }
 
 function startOrder() {
@@ -54,7 +52,7 @@ function searchCustomers() {
     timer = setTimeout(() => search(input.value.trim()), pause);
   };
   input.addEventListener("input", () => start(TYPING_PAUSE));
-  const form = el("form", { role: "search", class: "card" },
+  const form = el("form", { role: "search", class: "card search" },
     el("div", { class: "field" }, el("label", { for: "search" }, t("home.search")), input), results);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -78,7 +76,7 @@ function dueOrders() {
         content.replaceChildren(el("p", { class: "empty" }, t("home.nothing_due")));
         return;
       }
-      const list = el("ul", { class: "list" }, orders.slice(0, FIRST_ORDERS).map(dueRow));
+      const list = el("ul", { class: "list tiles" }, orders.slice(0, FIRST_ORDERS).map(dueRow));
       const more = orders.length > FIRST_ORDERS
         ? el("button", { type: "button" }, t("home.show_all", { count: orders.length })) : null;
       more?.addEventListener("click", () => {
@@ -92,6 +90,6 @@ function dueOrders() {
   }
 
   load();
-  return el("section", { class: "card", "aria-labelledby": "due-title" },
+  return el("section", { "aria-labelledby": "due-title" },
     el("h2", { id: "due-title" }, t("home.due_title")), content);
 }

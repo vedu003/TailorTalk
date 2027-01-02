@@ -22,6 +22,10 @@ export function showDate(date, today, locale) {
   return new Intl.DateTimeFormat(locale, options).format(new Date(date));
 }
 
+/** "January 2027", for the heading above the orders of a month. */
+export const showMonth = (date, locale) =>
+  new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(date));
+
 /** The time zone of this phone or laptop. Chrome still uses the old name of India's. */
 export function deviceTimezone() {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

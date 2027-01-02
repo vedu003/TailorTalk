@@ -1,11 +1,14 @@
 // Log in, sign up, forgotten password, and choosing a new password.
 
 import { api } from "../api.js";
-import { el, heading, notice } from "../dom.js";
+import { art, el, heading, notice } from "../dom.js";
 import { makeForm, passwordField, textField } from "../form.js";
 import { t } from "../i18n.js";
 import { forgetSession, go, loadSession, session } from "../session.js";
 import { dropAllDrafts } from "../storage.js";
+
+/** The card of these screens, on the coloured sheet with a drawing. */
+const entrance = (card, drawing = "login") => el("div", { class: "entrance" }, card, art(drawing));
 
 let typedEmail = ""; // kept when moving between these screens
 
@@ -34,7 +37,7 @@ async function enter() {
 }
 
 export function loginScreen() {
-  return el("section", { class: "card" }, heading(t("login.title")),
+  return entrance(el("section", { class: "card" }, heading(t("login.title")),
     makeForm({
       fields: [emailField(), passwordField("password", t("login.password"), { autocomplete: "current-password" })],
       button: t("login.title"),
@@ -45,7 +48,7 @@ export function loginScreen() {
       },
     }),
     el("p", {}, link("forgot", t("forgot.title"))),
-    el("p", {}, t("login.new_here"), " ", link("signup", t("signup.title"))));
+    el("p", {}, t("login.new_here"), " ", link("signup", t("signup.title")))));
 }
 
 export function signupScreen() {
@@ -61,7 +64,7 @@ export function signupScreen() {
       },
     }),
     el("p", {}, t("signup.have_account"), " ", link("login", t("login.title"))));
-  return card;
+  return entrance(card, "signup");
 }
 
 export function forgotScreen() {
@@ -77,7 +80,7 @@ export function forgotScreen() {
       },
     }),
     el("p", {}, link("login", t("common.back_to_login"))));
-  return card;
+  return entrance(card);
 }
 
 function showEmailSent(card, text) {
@@ -87,7 +90,7 @@ function showEmailSent(card, text) {
 }
 
 export function resetScreen() {
-  return el("section", { class: "card" }, heading(t("reset.title")),
+  return entrance(el("section", { class: "card" }, heading(t("reset.title")),
     makeForm({
       fields: [newPasswordField()],
       button: t("reset.save"),
@@ -108,5 +111,5 @@ export function resetScreen() {
         session.message = ["reset.done", "good"];
         go("login");
       },
-    }));
+    })));
 }

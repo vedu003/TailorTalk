@@ -162,6 +162,15 @@ Use made-up customers while testing.
 
 If you leave the form or refresh the page, the unfinished order stays until you close the tab or log out.
 
+### See all orders
+1. Tap **Orders** in the menu at the top. Every order is there, newest first, under the month in which it was taken.
+2. Tap **To do**, **Ready**, **Delivered** or **Cancelled** to see only those, and **All** to see every order again.
+3. To find an old order, type the customer's name or phone in the search box. It looks through all orders, and works
+   together with the status buttons.
+4. Tap an order to open it. After 30 orders, tap **Show more**.
+
+Home still shows only the orders to deliver, with the most urgent first.
+
 ### Add photos to an order
 **While you type or check an order:**
 1. Under each garment, open **Photos**.
@@ -379,10 +388,12 @@ app/                     the server (Python)
 
 static/                  the screens (what the tailor sees)
   index.html             the one page that holds every screen
-  css/app.css            colours, sizes and layout
+  css/app.css            colours, sizes and layout. The colours are at the top
+  fonts/                 the Poppins letters, for English and Hindi, with their free licence
+  art.svg, icons.svg     the drawings on Home, login and create account, and the small pictures on buttons
   i18n/                  all the words, one file for each language
   js/app.js              starts the page and shows the right screen
-  js/screens/            LOGIN, SETTINGS, HOME, SPEAK, ORDER FORM, ORDER and CUSTOMER, one file each
+  js/screens/            LOGIN, SETTINGS, HOME, ORDERS (the list), SPEAK, ORDER FORM, ORDER and CUSTOMER, one file each
                          (the check screen is the order form, already filled)
   js/draft.js            the rules of the order form
   js/photos.js           choosing, sending and showing photos

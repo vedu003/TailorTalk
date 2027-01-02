@@ -129,6 +129,53 @@ def test_orders_due_soon(new_shop):
     assert shop.get("/api/orders", params={"due_before": "2026-01-05"}).json() == []
 
 
+def test_all_orders_newest_first_in_parts(new_shop):
+    shop = new_shop()
+    ids = [save(shop, order_date=day, delivery_date={"value": None})
+           for day in ("2026-12-01", "2026-12-20", "2026-12-20", "2025-06-01")]
+    newest = [ids[2], ids[1], ids[0], ids[3]]
+    shop.patch(f"/api/orders/{ids[0]}/status", json={"status": "delivered"})
+
+    def part(**params):
+        answer = shop.get("/api/orders", params={"newest": "true", **params})
+        assert answer.is_success, answer.text
+        return [order["id"] for order in answer.json()]
+
+    assert part() == newest  # whatever their status
+    assert part(limit=3) + part(limit=3, offset=3) == newest
+    assert part(offset=4) == []
+    assert part(status="delivered") == [ids[0]]
+    assert shop.get("/api/orders", params={"limit": 0}).status_code == 422
+
+
+def test_search_orders_by_customer(new_shop):
+    shop = new_shop()
+
+    def order_of(name, phone=None):
+        return save(shop, customer={"name": name, "phone": phone})
+
+    def found(text, **params):
+        answer = shop.get("/api/orders", params={"q": text, "newest": "true", **params})
+        assert answer.is_success, answer.text
+        return {order["id"] for order in answer.json()}
+
+    ramesh = {order_of(f"Ramesh {i}") for i in range(25)}  # more than the customer search gives
+    hindi, odd = order_of("सुनीता", "98000-55555"), order_of('A "B", 50%_(x)*.\\ C')
+    assert found("ramesh") == ramesh
+    assert found("rameesh") <= ramesh and found("rameesh")  # spelt a little differently
+    assert found("सुनी") == found("55555") == found("+91 98000 55555") == {hindi}
+    for text in ('"B", 50%', "50%_(x)", ".\\ C", '",'):
+        assert found(text) == {odd}, text
+    assert found("nobody") == found("%%%") == found("),id.not.is.null") == set()
+    assert len(found("  ")) == 27  # the same as no search
+    assert found("sunita", status="ready") == set()
+    assert shop.patch(f"/api/orders/{hindi}/status", json={"status": "ready"}).is_success
+    assert found("55555", status="ready") == {hindi}
+    assert found("55555", status="pending") == set()
+    stranger = new_shop()
+    assert stranger.get("/api/orders", params={"q": "ramesh"}).json() == []
+
+
 def test_editing_keeps_the_status(new_shop):
     shop = new_shop()
     address = f"/api/orders/{save(shop)}"

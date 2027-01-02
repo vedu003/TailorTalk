@@ -2,7 +2,7 @@
 
 import { api } from "../api.js";
 import { deviceTimezone } from "../dates.js";
-import { el, heading, icon, notice } from "../dom.js";
+import { el, heading, hero, icon, notice } from "../dom.js";
 import { choiceField, makeForm, selectField, textField } from "../form.js";
 import { errorText, language, languageIn, languages, locale, t } from "../i18n.js";
 import { forgetSession, go, session, useProfile } from "../session.js";
@@ -26,9 +26,9 @@ export function settingsScreen() {
   const speech = [...new Set([...SPEECH, saved.speech_language])].filter((code) => code !== "auto");
   const timezones = [...new Set([saved.timezone, deviceTimezone()])];
 
-  return el("section", { class: "card wide" },
-    heading(t(first ? "settings.first_title" : "settings.title")),
-    first && el("p", {}, t("settings.first_explain")) || null,
+  const title = hero(heading(t(first ? "settings.first_title" : "settings.title")),
+    first ? el("p", {}, t("settings.first_explain")) : null);
+  return el("div", {}, title, el("div", { class: "content" }, el("section", { class: "card wide" },
     makeForm({
       fields: [el("div", { class: "columns" },
         textField("name", t("settings.name"), { value: saved.name, maxlength: 100, autocomplete: "name" }),
@@ -53,7 +53,7 @@ export function settingsScreen() {
         go(first ? "home" : "settings");
       },
     }),
-    logoutPart());
+    logoutPart())));
 }
 
 function logoutPart() {

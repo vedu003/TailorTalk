@@ -16,6 +16,10 @@ export function garmentText({ garment, garment_name: spoken, quantity = 1 }) {
   return quantity > 1 ? `${name} × ${quantity}` : name;
 }
 
+const GARMENT_ICONS = ["shirt", "pant"]; // in icons.svg. Every other garment gets a hanger
+export const garmentIcon = ({ garment }) =>
+  el("span", { class: "swatch" }, icon(GARMENT_ICONS.includes(garment) ? garment : "hanger"));
+
 /** " (15⅜)" for 15.38 inches, or nothing. "≈" when it lies between two eighths. */
 export function eighths(value, unit) {
   const near = unit === "in" ? nearestEighth(value) : null;
@@ -42,13 +46,15 @@ export function dueLines({ delivery_date: date, status }) {
   ];
 }
 
-/** One order in a list, which opens the order. title is the customer's name or the order's date. */
-export function orderRow(order, title, showStatus = false) {
+/** One order in a list, which opens the order. title is the customer's name or the order's date.
+ *  status, taken: whether to show the status, and the day on which the order was taken. */
+export function orderRow(order, title, { status = false, taken = false } = {}) {
   return el("li", {}, el("a", { class: "row order", href: `#/order/${order.id}` },
     el("div", {},
       el("strong", {}, title),
       el("span", {}, order.garments.map(garmentText).join(", ")),
-      showStatus ? el("span", { class: "hint" }, t(`status.${order.status}`)) : null),
+      status ? el("span", { class: "hint" }, t(`status.${order.status}`)) : null,
+      taken ? el("span", { class: "hint" }, t("orders.taken", { date: day(order.order_date) })) : null),
     el("div", { class: "due" },
-      showStatus && order.delivery_date ? el("span", { class: "hint" }, t("form.delivery_date")) : null, dueLines(order))));
+      status && order.delivery_date ? el("span", { class: "hint" }, t("form.delivery_date")) : null, dueLines(order))));
 }
